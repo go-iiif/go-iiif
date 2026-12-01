@@ -15,6 +15,9 @@ import (
 	iiifcompliance "github.com/go-iiif/go-iiif/v8/compliance"
 )
 
+// ErrInvalidTransformation is wrapped by errors returned when transformation instructions cannot be applied to an image.
+var ErrInvalidTransformation = errors.New("Invalid transformation")
+
 // Limits on requested output size, to prevent resource exhaustion by crafted requests.
 // They are variables so that applications may override them at startup, before serving requests.
 var (

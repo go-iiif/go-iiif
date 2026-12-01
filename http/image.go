@@ -1,6 +1,7 @@
 package http
 
 import (
+	"errors"
 	gohttp "net/http"
 	"sync/atomic"
 	"time"
@@ -121,6 +122,12 @@ func ImageHandler(config *iiifconfig.Config, driver iiifdriver.Driver, images_ca
 
 		if err != nil {
 			logger.Error("Failed to apply transformation", "error", err)
+
+			if errors.Is(err, iiifimage.ErrInvalidTransformation) {
+				gohttp.Error(rsp, "Bad request", gohttp.StatusBadRequest)
+				return
+			}
+
 			gohttp.Error(rsp, "Internal server error", gohttp.StatusInternalServerError)
 			return
 		}
@@ -147,13 +154,13 @@ func ImageHandler(config *iiifconfig.Config, driver iiifdriver.Driver, images_ca
 
 		out := image.Body()
 
-			if len(out) == 0 {
-				logger.Error("Transformed image has an empty body")
-				gohttp.Error(rsp, "Internal server error", gohttp.StatusInternalServerError)
-				return
-			}
+		if len(out) == 0 {
+			logger.Error("Transformed image has an empty body")
+			gohttp.Error(rsp, "Internal server error", gohttp.StatusInternalServerError)
+			return
+		}
 
-			go func(k string, b []byte) {
+		go func(k string, b []byte) {
 			logger.Debug("Set cache for image")
 			derivatives_cache.Set(k, b)
 			cacheSet.Add(1)

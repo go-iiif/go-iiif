@@ -13,7 +13,7 @@ import (
 
 // Limits applied when fetching images over HTTP.
 const (
-	uri_template_timeout     = 30 * time.Second
+	uri_template_timeout       = 30 * time.Second
 	max_uri_template_body_size = 256 << 20 // 256MB
 )
 

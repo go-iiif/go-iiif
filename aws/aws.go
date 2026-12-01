@@ -174,8 +174,8 @@ func (event *Event) getEventType(data []byte) eventType {
 	temp := make(map[string]any)
 
 	err := json.Unmarshal(data, &temp)
-	
-	if  err != nil {
+
+	if err != nil {
 		return unknownEventType
 	}
 

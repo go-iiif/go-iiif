@@ -6,10 +6,13 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"image"
+	"image/draw"
 	"image/gif"
 	"log/slog"
+	"strings"
 
 	"github.com/aaronland/go-image/v2/colour"
 	"github.com/aaronland/go-image/v2/decode"
@@ -42,14 +45,14 @@ type NativeDimensions struct {
 	bounds image.Rectangle
 }
 
-// Height returns the maximum Y coordinate of the image bounds.
+// Height returns the height of the image bounds.
 func (d *NativeDimensions) Height() int {
-	return d.bounds.Max.Y
+	return d.bounds.Dy()
 }
 
-// Width returns the maximum X coordinate of the image bounds.
+// Width returns the width of the image bounds.
 func (d *NativeDimensions) Width() int {
-	return d.bounds.Max.X
+	return d.bounds.Dx()
 }
 
 // Update replaces the image data and format with those decoded from 'body'.
@@ -121,13 +124,13 @@ func (im *NativeImage) Transform(t *iiifimage.Transformation) error {
 		rgi, err := t.RegionInstructions(im)
 
 		if err != nil {
-			return fmt.Errorf("Failed to derive region instructions, %w", err)
+			return fmt.Errorf("Failed to derive region instructions, %w", errors.Join(iiifimage.ErrInvalidTransformation, err))
 		}
 
 		si, err := t.SizeInstructions(im)
 
 		if err != nil {
-			return fmt.Errorf("Failed to derive size instructions, %w", err)
+			return fmt.Errorf("Failed to derive size instructions, %w", errors.Join(iiifimage.ErrInvalidTransformation, err))
 		}
 
 		if rgi.SmartCrop {
@@ -148,7 +151,15 @@ func (im *NativeImage) Transform(t *iiifimage.Transformation) error {
 				SubImage(r image.Rectangle) image.Image
 			}
 
-			cropped := im.img.(SubImager).SubImage(topCrop)
+			var cropped image.Image
+
+			if si, ok := im.img.(SubImager); ok {
+				cropped = si.SubImage(topCrop)
+			} else {
+				dst := image.NewRGBA(image.Rect(0, 0, topCrop.Dx(), topCrop.Dy()))
+				draw.Draw(dst, dst.Bounds(), im.img, topCrop.Min, draw.Src)
+				cropped = dst
+			}
 
 			if cropped.Bounds().Dx() != width || cropped.Bounds().Dy() != height {
 				cropped = resizer.Resize(cropped, uint(width), uint(height))
@@ -181,7 +192,7 @@ func (im *NativeImage) Transform(t *iiifimage.Transformation) error {
 		si, err := t.SizeInstructions(im)
 
 		if err != nil {
-			return err
+			return fmt.Errorf("Failed to derive size instructions, %w", errors.Join(iiifimage.ErrInvalidTransformation, err))
 		}
 
 		w := si.Width
@@ -197,7 +208,7 @@ func (im *NativeImage) Transform(t *iiifimage.Transformation) error {
 	ri, err := t.RotationInstructions(im)
 
 	if err != nil {
-		return fmt.Errorf("Failed to derive rotation instructions, %w", err)
+		return fmt.Errorf("Failed to derive rotation instructions, %w", errors.Join(iiifimage.ErrInvalidTransformation, err))
 	}
 
 	// auto-rotate checks... are they necessary in a plain-vanilla Go context?
@@ -211,7 +222,7 @@ func (im *NativeImage) Transform(t *iiifimage.Transformation) error {
 	angle := ((ri.Angle % 360) + 360) % 360
 
 	if angle != 0 {
-		img := transform.Rotate(im.img, float64(angle), nil)
+		img := transform.Rotate(im.img, float64(angle), &transform.RotationOptions{ResizeBounds: true})
 		im.img = img
 	}
 
@@ -234,18 +245,7 @@ func (im *NativeImage) Transform(t *iiifimage.Transformation) error {
 		return err
 	}
 
-	encode := false
-
-	if fi.Format != im.format {
-
-		encode = true
-
-		// sigh... computers, amirite?
-
-		if fi.Format == "jpg" && im.format == "image/jpeg" {
-			encode = false
-		}
-	}
+	encode := normalize_format(fi.Format) != normalize_format(im.format)
 
 	if encode {
 
@@ -315,7 +315,7 @@ func encodeImage(im image.Image, format string) ([]byte, error) {
 	case "gif", "image/gif":
 		opts := gif.Options{}
 		err = gif.Encode(wr, im, &opts)
-	case "tiff", "image/tiff":
+	case "tif", "tiff", "image/tiff":
 		err = encode.EncodeTIFF(ctx, wr, im, nil, nil)
 	case "heic", "image/heic":
 		err = encode.EncodeHEIC(ctx, wr, im, nil)
@@ -336,4 +336,17 @@ func encodeImage(im image.Image, format string) ([]byte, error) {
 	}
 
 	return b.Bytes(), nil
+}
+
+// normalize_format maps short format names and MIME types to a single canonical name.
+func normalize_format(format string) string {
+
+	switch strings.ToLower(format) {
+	case "jpg", "jpeg", "image/jpeg":
+		return "jpg"
+	case "tif", "tiff", "image/tiff":
+		return "tif"
+	default:
+		return strings.TrimPrefix(strings.ToLower(format), "image/")
+	}
 }
