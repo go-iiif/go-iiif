@@ -10,7 +10,7 @@ import (
 )
 
 type CommonColour struct {
-	Colour          `json:",omitempty"`
+	Colour          `json:"-"`
 	CommonName      string   `json:"name,omitempty"`
 	CommonHex       string   `json:"hex"`
 	CommonReference string   `json:"reference,omitempty"`

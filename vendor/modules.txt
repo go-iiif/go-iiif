@@ -4,7 +4,7 @@ github.com/RobCherry/vibrant
 # github.com/aaronland/go-aws/v3 v3.7.3
 ## explicit; go 1.26.5
 github.com/aaronland/go-aws/v3/auth
-# github.com/aaronland/go-colours v0.12.3
+# github.com/aaronland/go-colours v0.13.0
 ## explicit; go 1.27.0
 github.com/aaronland/go-colours
 github.com/aaronland/go-colours/extruder
@@ -318,9 +318,6 @@ github.com/gabriel-vasile/mimetype/internal/scan
 # github.com/go-errors/errors v1.4.2
 ## explicit; go 1.14
 github.com/go-errors/errors
-# github.com/go-iiif/go-iiif-uri v0.5.2
-## explicit; go 1.12
-github.com/go-iiif/go-iiif-uri
 # github.com/go-logr/logr v1.4.4
 ## explicit; go 1.18
 github.com/go-logr/logr

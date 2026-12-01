@@ -3,11 +3,12 @@ module github.com/go-iiif/go-iiif/v8
 go 1.27.4
 
 require (
-	github.com/aaronland/go-colours v0.12.3
+	github.com/aaronland/go-colours v0.13.0
 	github.com/aaronland/go-flickr-api v1.1.11
 	github.com/aaronland/go-http/v5 v5.0.0
 	github.com/aaronland/go-image/v2 v2.2.2
 	github.com/aaronland/go-roster/v2 v2.0.0
+	github.com/aaronland/go-string v1.1.0
 	github.com/aaronland/gocloud v1.3.6
 	github.com/anthonynsimon/bild v0.17.1
 	github.com/aws/aws-lambda-go v1.55.1
@@ -19,7 +20,6 @@ require (
 	github.com/dgraph-io/ristretto/v2 v2.4.2
 	github.com/fogleman/primitive v0.0.0-20200504002142-0373c216458b
 	github.com/fsnotify/fsnotify v1.10.1
-	github.com/go-iiif/go-iiif-uri v0.5.2
 	github.com/jtacoma/uritemplates v1.0.0
 	github.com/koyachi/go-atkinson v0.0.0-20141206131144-dacd7cb9e0c5
 	github.com/muesli/smartcrop v0.3.0
@@ -35,7 +35,6 @@ require (
 	github.com/RobCherry/vibrant v0.0.0-20260723002334-7fb0f2a75735 // indirect
 	github.com/aaronland/go-aws/v3 v3.7.3 // indirect
 	github.com/aaronland/go-roster v1.0.0 // indirect
-	github.com/aaronland/go-string v1.1.0 // indirect
 	github.com/akrylysov/algnhsa v1.1.0 // indirect
 	github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.7.29 // indirect
 	github.com/aws/aws-sdk-go-v2/config v1.33.18 // indirect

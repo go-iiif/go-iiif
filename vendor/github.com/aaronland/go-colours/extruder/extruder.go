@@ -2,14 +2,10 @@ package extruder
 
 import (
 	"context"
-	"fmt"
 	"image"
-	"net/url"
-	"sort"
-	"strings"
 
 	"github.com/aaronland/go-colours"
-	"github.com/aaronland/go-roster"
+	"github.com/aaronland/go-roster/v2"
 )
 
 type Extruder interface {
@@ -17,82 +13,33 @@ type Extruder interface {
 	Name() string
 }
 
-var extruder_roster roster.Roster
+// registry maps URI schemes to Extruder initialization functions.
+var registry = roster.NewRegistry[Extruder]()
 
-// ExtruderInitializationFunc is a function defined by individual extruder package and used to create
-// an instance of that extruder
-type ExtruderInitializationFunc func(ctx context.Context, uri string) (Extruder, error)
+// ExtruderInitializationFunc is a function used to create a Extruder from a URI.
+type ExtruderInitializationFunc = roster.Factory[Extruder]
 
-// RegisterExtruder registers 'scheme' as a key pointing to 'init_func' in an internal lookup table
-// used to create new `Extruder` instances by the `NewExtruder` method.
-func RegisterExtruder(ctx context.Context, scheme string, init_func ExtruderInitializationFunc) error {
+// MustRegisterExtruder is like RegisterExtruder but panics if registration fails.
+func MustRegisterExtruder(ctx context.Context, scheme string, fn ExtruderInitializationFunc) {
 
-	err := ensureExtruderRoster()
+	err := RegisterExtruder(ctx, scheme, fn)
 
 	if err != nil {
-		return err
+		panic(err)
 	}
-
-	return extruder_roster.Register(ctx, scheme, init_func)
 }
 
-func ensureExtruderRoster() error {
-
-	if extruder_roster == nil {
-
-		r, err := roster.NewDefaultRoster()
-
-		if err != nil {
-			return err
-		}
-
-		extruder_roster = r
-	}
-
-	return nil
+// RegisterExtruder registers 'fn' as the function used to create Extruder instances for 'scheme'.
+func RegisterExtruder(ctx context.Context, scheme string, fn ExtruderInitializationFunc) error {
+	return registry.Register(ctx, scheme, fn)
 }
 
-// NewExtruder returns a new `Extruder` instance configured by 'uri'. The value of 'uri' is parsed
-// as a `url.URL` and its scheme is used as the key for a corresponding `ExtruderInitializationFunc`
-// function used to instantiate the new `Extruder`. It is assumed that the scheme (and initialization
-// function) have been registered by the `RegisterExtruder` method.
+// NewExtruder returns a new Extruder for 'uri', using the initialization function registered for its scheme.
 func NewExtruder(ctx context.Context, uri string) (Extruder, error) {
-
-	u, err := url.Parse(uri)
-
-	if err != nil {
-		return nil, err
-	}
-
-	scheme := u.Scheme
-
-	i, err := extruder_roster.Driver(ctx, scheme)
-
-	if err != nil {
-		return nil, err
-	}
-
-	init_func := i.(ExtruderInitializationFunc)
-	return init_func(ctx, uri)
+	return registry.New(ctx, uri)
 }
 
-// Schemes returns the list of schemes that have been registered.
+// ExtruderSchemes returns the list of registered extruder schemes.
 func ExtruderSchemes() []string {
-
-	ctx := context.Background()
-	schemes := []string{}
-
-	err := ensureExtruderRoster()
-
-	if err != nil {
-		return schemes
-	}
-
-	for _, dr := range extruder_roster.Drivers(ctx) {
-		scheme := fmt.Sprintf("%s://", strings.ToLower(dr))
-		schemes = append(schemes, scheme)
-	}
-
-	sort.Strings(schemes)
-	return schemes
+	return registry.Schemes(context.Background())
 }

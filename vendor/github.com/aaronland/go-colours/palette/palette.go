@@ -3,13 +3,9 @@ package palette
 import (
 	"context"
 	"embed"
-	"fmt"
-	"net/url"
-	"sort"
-	"strings"
 
 	"github.com/aaronland/go-colours"
-	"github.com/aaronland/go-roster"
+	"github.com/aaronland/go-roster/v2"
 )
 
 //go:embed *.json
@@ -20,82 +16,33 @@ type Palette interface {
 	Colours() []colours.Colour
 }
 
-var palette_roster roster.Roster
+// registry maps URI schemes to Palette initialization functions.
+var registry = roster.NewRegistry[Palette]()
 
-// PaletteInitializationFunc is a function defined by individual palette package and used to create
-// an instance of that palette
-type PaletteInitializationFunc func(ctx context.Context, uri string) (Palette, error)
+// PaletteInitializationFunc is a function used to create a Palette from a URI.
+type PaletteInitializationFunc = roster.Factory[Palette]
 
-// RegisterPalette registers 'scheme' as a key pointing to 'init_func' in an internal lookup table
-// used to create new `Palette` instances by the `NewPalette` method.
-func RegisterPalette(ctx context.Context, scheme string, init_func PaletteInitializationFunc) error {
+// MustRegisterPalette is like RegisterPalette but panics if registration fails.
+func MustRegisterPalette(ctx context.Context, scheme string, fn PaletteInitializationFunc) {
 
-	err := ensurePaletteRoster()
+	err := RegisterPalette(ctx, scheme, fn)
 
 	if err != nil {
-		return err
+		panic(err)
 	}
-
-	return palette_roster.Register(ctx, scheme, init_func)
 }
 
-func ensurePaletteRoster() error {
-
-	if palette_roster == nil {
-
-		r, err := roster.NewDefaultRoster()
-
-		if err != nil {
-			return err
-		}
-
-		palette_roster = r
-	}
-
-	return nil
+// RegisterPalette registers 'fn' as the function used to create Palette instances for 'scheme'.
+func RegisterPalette(ctx context.Context, scheme string, fn PaletteInitializationFunc) error {
+	return registry.Register(ctx, scheme, fn)
 }
 
-// NewPalette returns a new `Palette` instance configured by 'uri'. The value of 'uri' is parsed
-// as a `url.URL` and its scheme is used as the key for a corresponding `PaletteInitializationFunc`
-// function used to instantiate the new `Palette`. It is assumed that the scheme (and initialization
-// function) have been registered by the `RegisterPalette` method.
+// NewPalette returns a new Palette for 'uri', using the initialization function registered for its scheme.
 func NewPalette(ctx context.Context, uri string) (Palette, error) {
-
-	u, err := url.Parse(uri)
-
-	if err != nil {
-		return nil, err
-	}
-
-	scheme := u.Scheme
-
-	i, err := palette_roster.Driver(ctx, scheme)
-
-	if err != nil {
-		return nil, err
-	}
-
-	init_func := i.(PaletteInitializationFunc)
-	return init_func(ctx, uri)
+	return registry.New(ctx, uri)
 }
 
-// Schemes returns the list of schemes that have been registered.
+// PaletteSchemes returns the list of registered palette schemes.
 func PaletteSchemes() []string {
-
-	ctx := context.Background()
-	schemes := []string{}
-
-	err := ensurePaletteRoster()
-
-	if err != nil {
-		return schemes
-	}
-
-	for _, dr := range palette_roster.Drivers(ctx) {
-		scheme := fmt.Sprintf("%s://", strings.ToLower(dr))
-		schemes = append(schemes, scheme)
-	}
-
-	sort.Strings(schemes)
-	return schemes
+	return registry.Schemes(context.Background())
 }

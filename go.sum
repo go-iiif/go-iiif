@@ -41,8 +41,8 @@ github.com/RobCherry/vibrant v0.0.0-20260723002334-7fb0f2a75735 h1:Jl+74Lx126Ej7
 github.com/RobCherry/vibrant v0.0.0-20260723002334-7fb0f2a75735/go.mod h1:TmxI2bpl3kBW4up28EGuOxyZKYBRVqFV979bfL1UFHw=
 github.com/aaronland/go-aws/v3 v3.7.3 h1:4r+BkVHDti3rCveewG7S9pVGfDxRXQVdOuwFu0lrUSM=
 github.com/aaronland/go-aws/v3 v3.7.3/go.mod h1:eyNfJ0sPp09DtB2IcFa0mMjkspqVt/hMi0KA/EQQCko=
-github.com/aaronland/go-colours v0.12.3 h1:dYZhp5GH86Hphzk5zxt5VrJUWgKGMAd2qyx7yylKWEo=
-github.com/aaronland/go-colours v0.12.3/go.mod h1:HtFdoODa42WJRD8PPeHgf03PD+vlwjBvdLtkyaGgGUs=
+github.com/aaronland/go-colours v0.13.0 h1:7zI6T5n0UHgbm0LAVCdYPgf//FHIW9ZolvTI0VnYV+g=
+github.com/aaronland/go-colours v0.13.0/go.mod h1:hvNDkD3KGXNUgZoZ6A6olFe4Ulhx6o44A2/QmLeB4dk=
 github.com/aaronland/go-flickr-api v1.1.11 h1:Vsedr9Ki6KiQ+cs1l3Km9fGq4bBlPybuUGZGmgLkQYQ=
 github.com/aaronland/go-flickr-api v1.1.11/go.mod h1:d56QLziLI1ZW+fTvH5NBwwxEZt6H+rFZpwRr6pIzgkQ=
 github.com/aaronland/go-http/v5 v5.0.0 h1:g9YXea8k4wz0cTCBRUVQ/k76EQJMA4WXNmh8UEsYpt4=
@@ -53,7 +53,6 @@ github.com/aaronland/go-roster v1.0.0 h1:FRDGrTqsYySKjWnAhbBGXyeGlI/o5/t9FZYCbUm
 github.com/aaronland/go-roster v1.0.0/go.mod h1:KIsYZgrJlAsyb9LsXSCvlqvbcCBVjCSqcQiZx42i9ro=
 github.com/aaronland/go-roster/v2 v2.0.0 h1:0+gfvFZD+vApuvXcRLqVyS2svJsBT2Gcf1x25/Qq0HA=
 github.com/aaronland/go-roster/v2 v2.0.0/go.mod h1:2dB2U+fl6VrC5auRAa65UK6nqDTgUJePTuwmB9+HAnQ=
-github.com/aaronland/go-string v1.0.0/go.mod h1:URh3Au/fNbM0++WjBseurE3QTp875wiJ9ImrecD+7tI=
 github.com/aaronland/go-string v1.1.0 h1:OZ3LEIpzVO3TH0zLuTLnHZevaSJpcvvJunLLmm6ihy0=
 github.com/aaronland/go-string v1.1.0/go.mod h1:i99sA53IAjT8zPX1ZW7cUkmTHnyuRQLusMjimJ1X/5k=
 github.com/aaronland/gocloud v1.3.6 h1:W/tQxOyG+mXIVwgoXetskOdfTC5itEkSE4bDKVyIWXQ=
@@ -186,8 +185,6 @@ github.com/go-errors/errors v1.4.2 h1:J6MZopCL4uSllY1OfXM374weqZFFItUbrImctkmUxI
 github.com/go-errors/errors v1.4.2/go.mod h1:sIVyrIiJhuEF+Pj9Ebtd6P/rEYROXFi3BopGUQ5a5Og=
 github.com/go-gl/glfw v0.0.0-20190409004039-e6da0acd62b1/go.mod h1:vR7hzQXu2zJy9AVAgeJqvqgH9Q5CA+iKCZ2gyEVpxRU=
 github.com/go-gl/glfw/v3.3/glfw v0.0.0-20191125211704-12ad95a8df72/go.mod h1:tQ2UAYgL5IevRw8kRxooKSPJfGvJ9fJQFa0TUsXzTg8=
-github.com/go-iiif/go-iiif-uri v0.5.2 h1:NRABuwWPLFucFPTdkUJmcR7TfuotFWzBSeBBWU/d6ZM=
-github.com/go-iiif/go-iiif-uri v0.5.2/go.mod h1:mINQNkWRLR9TuYqqNRvE9vQIIK9RuwnAO0KXDpoleME=
 github.com/go-jose/go-jose/v4 v4.1.6 h1:sNRkftxFJxwsILiQukqp5z83QBSmntVwmgRY7AqBDO4=
 github.com/go-jose/go-jose/v4 v4.1.6/go.mod h1:x4oUasVrzR7071A4TnHLGSPpNOm2a21K9Kf04k1rs08=
 github.com/go-logr/logr v1.2.2/go.mod h1:jdQByPbusPIv2/zmleS9BjJVeZ6kBagPoEUsqbVz/1A=
