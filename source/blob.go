@@ -2,7 +2,6 @@ package source
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 
 	"github.com/aaronland/gocloud/blob/bucket"
@@ -39,11 +38,7 @@ func RegisterBlobSourceSchemes(ctx context.Context) error {
 			continue
 		}
 
-		err := RegisterSource(ctx, scheme, NewBlobSource)
-
-		if err != nil {
-			return fmt.Errorf("Failed to register blob source for '%s', %w", scheme, err)
-		}
+		MustRegisterSource(ctx, scheme, NewBlobSource)
 
 		register_map[scheme] = true
 	}
