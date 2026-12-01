@@ -6,8 +6,15 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"time"
 
 	"github.com/jtacoma/uritemplates"
+)
+
+// Limits applied when fetching images over HTTP.
+const (
+	uri_template_timeout     = 30 * time.Second
+	max_uri_template_body_size = 256 << 20 // 256MB
 )
 
 // URITemplateSource implements Source by fetching images over HTTP from URLs
@@ -41,7 +48,7 @@ func NewURITemplateSource(ctx context.Context, uri string) (Source, error) {
 	q := u.Query()
 	t := q.Get("template")
 
-	client := &http.Client{}
+	client := &http.Client{Timeout: uri_template_timeout}
 	template, err := uritemplates.Parse(t)
 
 	if err != nil {
@@ -76,6 +83,10 @@ func (us *URITemplateSource) Read(id string) ([]byte, error) {
 
 	req, err := http.NewRequest("GET", uri, nil)
 
+	if err != nil {
+		return nil, err
+	}
+
 	rsp, err := us.client.Do(req)
 
 	if err != nil {
@@ -83,10 +94,19 @@ func (us *URITemplateSource) Read(id string) ([]byte, error) {
 	}
 
 	defer rsp.Body.Close()
-	body, err := io.ReadAll(rsp.Body)
+
+	if rsp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("Unexpected status fetching image: %s", rsp.Status)
+	}
+
+	body, err := io.ReadAll(io.LimitReader(rsp.Body, max_uri_template_body_size+1))
 
 	if err != nil {
 		return nil, err
+	}
+
+	if int64(len(body)) > max_uri_template_body_size {
+		return nil, fmt.Errorf("Response body exceeds %d bytes", max_uri_template_body_size)
 	}
 
 	return body, nil

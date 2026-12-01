@@ -15,6 +15,17 @@ import (
 	iiifcompliance "github.com/go-iiif/go-iiif/v8/compliance"
 )
 
+// Limits on requested output size, to prevent resource exhaustion by crafted requests.
+// They are variables so that applications may override them at startup, before serving requests.
+var (
+	// MAX_OUTPUT_DIMENSION is the maximum width or height in pixels of a transformed image.
+	MAX_OUTPUT_DIMENSION int = 32768
+	// MAX_OUTPUT_PIXELS is the maximum total number of pixels (width * height) of a transformed image.
+	MAX_OUTPUT_PIXELS int = 100_000_000
+	// MAX_SIZE_PERCENT is the maximum value of a "pct:n" size parameter.
+	MAX_SIZE_PERCENT float64 = 1000.0
+)
+
 // RegionInstruction describes the area of the source image to extract.
 type RegionInstruction struct {
 	// X is the horizontal offset in pixels of the region.
@@ -273,6 +284,10 @@ func (t *Transformation) RegionInstructions(im Image) (*RegionInstruction, error
 			return nil, err
 		}
 
+		if w <= 0 || h <= 0 || x < -1 || y < -1 || x >= int64(width) || y >= int64(height) {
+			return nil, errors.New("Invalid region")
+		}
+
 		instruction := RegionInstruction{
 			Width:  int(w),
 			Height: int(h),
@@ -343,6 +358,19 @@ func (t *Transformation) RegionInstructions(im Image) (*RegionInstruction, error
 		if err != nil {
 			return nil, err
 		}
+
+		for _, v := range []float64{px, py, pw, ph} {
+			if math.IsNaN(v) || math.IsInf(v, 0) {
+				return nil, fmt.Errorf("Invalid region '%s'", t.Region)
+			}
+		}
+
+		if px < 0 || py < 0 || px >= 100 || py >= 100 || pw <= 0 || ph <= 0 {
+			return nil, fmt.Errorf("Invalid region '%s'", t.Region)
+		}
+
+		pw = math.Min(pw, 100-px)
+		ph = math.Min(ph, 100-py)
 
 		w := int(math.Ceil(float64(width) * pw / 100.))
 		h := int(math.Ceil(float64(height) * ph / 100.))
@@ -425,6 +453,10 @@ func (t *Transformation) SizeInstructionsWithDimensions(im Image, width int, hei
 		return &instruction, nil
 	}
 
+	if width <= 0 || height <= 0 {
+		return nil, errors.New("Invalid source dimensions")
+	}
+
 	arr := strings.Split(t.Size, ":")
 
 	if len(arr) == 1 {
@@ -482,6 +514,10 @@ func (t *Transformation) SizeInstructionsWithDimensions(im Image, width int, hei
 			h = int(hi)
 		}
 
+		if err := validate_output_size(w, h); err != nil {
+			return nil, err
+		}
+
 		instruction := SizeInstruction{
 			Height: h,
 			Width:  w,
@@ -494,7 +530,7 @@ func (t *Transformation) SizeInstructionsWithDimensions(im Image, width int, hei
 
 		pct, err := strconv.ParseFloat(arr[1], 64)
 
-		if err != nil {
+		if err != nil || math.IsNaN(pct) || math.IsInf(pct, 0) || pct <= 0 || pct > MAX_SIZE_PERCENT {
 			err := errors.New("invalid size")
 			return nil, err
 		}
@@ -517,6 +553,10 @@ func (t *Transformation) SizeInstructionsWithDimensions(im Image, width int, hei
 		return nil, errors.New(message)
 	}
 
+	if err := validate_output_size(w, h); err != nil {
+		return nil, err
+	}
+
 	instruction := SizeInstruction{
 		Height: h,
 		Width:  w,
@@ -525,6 +565,20 @@ func (t *Transformation) SizeInstructionsWithDimensions(im Image, width int, hei
 
 	return &instruction, nil
 
+}
+
+// validate_output_size returns an error if w by h is not a positive size within the output limits.
+func validate_output_size(w int, h int) error {
+
+	if w <= 0 || h <= 0 {
+		return errors.New("Invalid size: dimensions must be greater than zero")
+	}
+
+	if w > MAX_OUTPUT_DIMENSION || h > MAX_OUTPUT_DIMENSION || w*h > MAX_OUTPUT_PIXELS {
+		return errors.New("Invalid size: requested dimensions are too large")
+	}
+
+	return nil
 }
 
 // RotationInstructions parses the rotation parameter: a number of degrees clockwise,
