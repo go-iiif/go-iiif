@@ -1,6 +1,9 @@
 package http
 
 import (
+	"crypto/sha256"
+	"encoding/binary"
+	"encoding/hex"
 	"errors"
 	gohttp "net/http"
 	"strings"
@@ -69,19 +72,12 @@ func ImageHandler(config *iiifconfig.Config, driver iiifdriver.Driver, images_ca
 			return
 		}
 
-		uri, err := transformation.ToURI(params.Identifier)
-
-		if err != nil {
-			logger.Error("Failed to derive transformation URI", "error", err)
-			gohttp.Error(rsp, "Bad request", gohttp.StatusBadRequest)
-			return
-		}
-
-		body, err := derivatives_cache.Get(uri)
+		key := derivative_cache_key(config.Images.Source.URI, params.Identifier, transformation)
+		body, err := derivatives_cache.Get(key)
 
 		if err == nil {
 
-			logger.Debug("Cache hit for URI", "uri", uri)
+			logger.Debug("Derivative cache hit", "key", key)
 			cacheHit.Add(1)
 
 			rsp.Header().Set("Content-Type", content_type_for_body(params.Format, body))
@@ -89,7 +85,7 @@ func ImageHandler(config *iiifconfig.Config, driver iiifdriver.Driver, images_ca
 			return
 		}
 
-		logger.Info("Cache miss for URI", "uri", uri)
+		logger.Info("Derivative cache miss", "key", key)
 		cacheMiss.Add(1)
 
 		image, err := driver.NewImageFromConfigWithCache(ctx, config, images_cache, params.Identifier)
@@ -149,7 +145,7 @@ func ImageHandler(config *iiifconfig.Config, driver iiifdriver.Driver, images_ca
 			derivatives_cache.Set(k, b)
 			cacheSet.Add(1)
 
-		}(uri, out)
+		}(key, out)
 
 		rsp.Header().Set("Content-Type", image.ContentType())
 		rsp.Write(out)
@@ -158,6 +154,20 @@ func ImageHandler(config *iiifconfig.Config, driver iiifdriver.Driver, images_ca
 
 	h := gohttp.HandlerFunc(fn)
 	return h, nil
+}
+
+func derivative_cache_key(source_uri, identifier string, t *iiifimage.Transformation) string {
+	fields := [...]string{source_uri, identifier, t.Region, t.Size, t.Rotation, t.Quality, t.Format}
+
+	// Length prefixes preserve field boundaries and the exact bytes of the source identifier.
+	var encoded []byte
+	for _, field := range fields {
+		encoded = binary.AppendUvarint(encoded, uint64(len(field)))
+		encoded = append(encoded, field...)
+	}
+
+	digest := sha256.Sum256(encoded)
+	return "iiif-derivative-v1-" + hex.EncodeToString(digest[:])
 }
 
 // content_type_for_body returns the MIME type for 'format' (a file extension such as "jpg"),

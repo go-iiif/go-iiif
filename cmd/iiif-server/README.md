@@ -37,6 +37,14 @@ $> bin/iiif-server \
 2025/03/25 14:15:08 INFO Listening for requests address=http://localhost:8080
 ```
 
+## Derivative cache
+
+The server uses versioned cache keys based on the configured image source, exact
+source identifier, and transformation. It does not read older URL-shaped cache
+entries; the cache repopulates on demand after upgrading. Public IIIF URLs and
+the static layout produced by `iiif-tile-seed` are unchanged. Static tiles are
+not used to warm the server cache.
+
 ## Endpoints
 
 Although the identifier parameter (`{ID}`) in the examples below suggests that is is only string characters up to and until a `/` character, it can in fact contain multiple `/` separated strings. For example, either of these two URLs is valid

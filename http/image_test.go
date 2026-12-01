@@ -15,6 +15,7 @@ import (
 	iiifcache "github.com/go-iiif/go-iiif/v8/cache"
 	iiifconfig "github.com/go-iiif/go-iiif/v8/config"
 	"github.com/go-iiif/go-iiif/v8/defaults"
+	iiifimage "github.com/go-iiif/go-iiif/v8/image"
 	"github.com/go-iiif/go-iiif/v8/native"
 )
 
@@ -23,6 +24,7 @@ const test_pattern = "/{identifier}/{region}/{size}/{rotation}/{quality_dot_form
 type test_server struct {
 	server      *httptest.Server
 	derivatives iiifcache.Cache
+	source_uri  string
 }
 
 func new_test_server(t *testing.T) *test_server {
@@ -106,7 +108,7 @@ func new_test_server(t *testing.T) *test_server {
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 
-	return &test_server{server: srv, derivatives: derivatives_cache}
+	return &test_server{server: srv, derivatives: derivatives_cache, source_uri: cfg.Images.Source.URI}
 }
 
 func (s *test_server) get(t *testing.T, path string) (int, string, []byte) {
@@ -200,9 +202,14 @@ func TestImageHandlerDerivativeCache(t *testing.T) {
 	s := new_test_server(t)
 
 	path := "/example.png/full/40,/0/default.png"
-	key := "example.png/full/40,/0/color.png"
+	key := derivative_cache_key(s.source_uri, "example.png", &iiifimage.Transformation{
+		Region: "full", Size: "40,", Rotation: "0", Quality: "color", Format: "png",
+	})
 
-	_, first_type, first := s.get(t, path)
+	code, first_type, first := s.get(t, path)
+	if code != gohttp.StatusOK {
+		t.Fatalf("Unexpected status %d on uncached request", code)
+	}
 
 	deadline := time.Now().Add(2 * time.Second)
 
@@ -212,7 +219,7 @@ func TestImageHandlerDerivativeCache(t *testing.T) {
 		}
 
 		if time.Now().After(deadline) {
-			t.Skip("derivative was not cached in time, skipping cache hit assertion")
+			t.Fatal("derivative was not cached in time")
 		}
 
 		time.Sleep(10 * time.Millisecond)
@@ -230,6 +237,36 @@ func TestImageHandlerDerivativeCache(t *testing.T) {
 
 	if !bytes.Equal(first, second) {
 		t.Errorf("Cached response differs from the original response")
+	}
+}
+
+type derivative_cache_key_case struct {
+	name       string
+	source_uri string
+	identifier string
+}
+
+var derivative_cache_key_tests = []derivative_cache_key_case{
+	{name: "whitespace", source_uri: "memory://first", identifier: "a b.png"},
+	{name: "literal percent", source_uri: "memory://first", identifier: "a%20b.png"},
+	{name: "different source", source_uri: "memory://second", identifier: "a b.png"},
+}
+
+func TestDerivativeCacheKeyPreservesSourceIdentity(t *testing.T) {
+	tr := &iiifimage.Transformation{Region: "full", Size: "40,", Rotation: "0", Quality: "color", Format: "png"}
+	seen := make(map[string]string)
+
+	for _, tc := range derivative_cache_key_tests {
+		t.Run(tc.name, func(t *testing.T) {
+			key := derivative_cache_key(tc.source_uri, tc.identifier, tr)
+			if key != derivative_cache_key(tc.source_uri, tc.identifier, tr) {
+				t.Fatal("key is not stable")
+			}
+			if previous, ok := seen[key]; ok {
+				t.Fatalf("cache key aliases %s", previous)
+			}
+			seen[key] = tc.name
+		})
 	}
 }
 
