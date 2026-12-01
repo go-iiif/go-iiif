@@ -4,7 +4,7 @@ github.com/RobCherry/vibrant
 # github.com/aaronland/go-aws/v3 v3.7.3
 ## explicit; go 1.26.5
 github.com/aaronland/go-aws/v3/auth
-# github.com/aaronland/go-colours v0.13.0
+# github.com/aaronland/go-colours v0.13.1
 ## explicit; go 1.27.0
 github.com/aaronland/go-colours
 github.com/aaronland/go-colours/extruder

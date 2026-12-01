@@ -41,8 +41,8 @@ github.com/RobCherry/vibrant v0.0.0-20260723002334-7fb0f2a75735 h1:Jl+74Lx126Ej7
 github.com/RobCherry/vibrant v0.0.0-20260723002334-7fb0f2a75735/go.mod h1:TmxI2bpl3kBW4up28EGuOxyZKYBRVqFV979bfL1UFHw=
 github.com/aaronland/go-aws/v3 v3.7.3 h1:4r+BkVHDti3rCveewG7S9pVGfDxRXQVdOuwFu0lrUSM=
 github.com/aaronland/go-aws/v3 v3.7.3/go.mod h1:eyNfJ0sPp09DtB2IcFa0mMjkspqVt/hMi0KA/EQQCko=
-github.com/aaronland/go-colours v0.13.0 h1:7zI6T5n0UHgbm0LAVCdYPgf//FHIW9ZolvTI0VnYV+g=
-github.com/aaronland/go-colours v0.13.0/go.mod h1:hvNDkD3KGXNUgZoZ6A6olFe4Ulhx6o44A2/QmLeB4dk=
+github.com/aaronland/go-colours v0.13.1 h1:6D49KMwUrYEQ8GGdCu5425IDCbV7rc2l46s8VQ2+CiQ=
+github.com/aaronland/go-colours v0.13.1/go.mod h1:hvNDkD3KGXNUgZoZ6A6olFe4Ulhx6o44A2/QmLeB4dk=
 github.com/aaronland/go-flickr-api v1.1.11 h1:Vsedr9Ki6KiQ+cs1l3Km9fGq4bBlPybuUGZGmgLkQYQ=
 github.com/aaronland/go-flickr-api v1.1.11/go.mod h1:d56QLziLI1ZW+fTvH5NBwwxEZt6H+rFZpwRr6pIzgkQ=
 github.com/aaronland/go-http/v5 v5.0.0 h1:g9YXea8k4wz0cTCBRUVQ/k76EQJMA4WXNmh8UEsYpt4=

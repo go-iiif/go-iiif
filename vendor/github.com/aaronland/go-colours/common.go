@@ -94,6 +94,10 @@ func (hc *CommonColour) Reference() string {
 	return hc.CommonReference
 }
 
+func (hc *CommonColour) Closest() []Colour {
+	return hc.CommonClosest
+}
+
 func (hc *CommonColour) AppendClosest(c Colour) error {
 
 	if hc.CommonClosest == nil {

@@ -3,7 +3,7 @@ module github.com/go-iiif/go-iiif/v8
 go 1.27.4
 
 require (
-	github.com/aaronland/go-colours v0.13.0
+	github.com/aaronland/go-colours v0.13.1
 	github.com/aaronland/go-flickr-api v1.1.11
 	github.com/aaronland/go-http/v5 v5.0.0
 	github.com/aaronland/go-image/v2 v2.2.2
