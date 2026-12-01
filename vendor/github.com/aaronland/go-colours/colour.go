@@ -2,12 +2,8 @@ package colours
 
 import (
 	"context"
-	"fmt"
-	"net/url"
-	"sort"
-	"strings"
 
-	"github.com/aaronland/go-roster"
+	"github.com/aaronland/go-roster/v2"
 )
 
 type Colour interface {
@@ -19,82 +15,33 @@ type Colour interface {
 	String() string
 }
 
-var colour_roster roster.Roster
+// registry maps URI schemes to Colour initialization functions.
+var registry = roster.NewRegistry[Colour]()
 
-// ColourInitializationFunc is a function defined by individual colour package and used to create
-// an instance of that colour
-type ColourInitializationFunc func(ctx context.Context, uri string) (Colour, error)
+// ColourInitializationFunc is a function used to create a Colour from a URI.
+type ColourInitializationFunc = roster.Factory[Colour]
 
-// RegisterColour registers 'scheme' as a key pointing to 'init_func' in an internal lookup table
-// used to create new `Colour` instances by the `NewColour` method.
-func RegisterColour(ctx context.Context, scheme string, init_func ColourInitializationFunc) error {
+// MustRegisterColour is like RegisterColour but panics if registration fails.
+func MustRegisterColour(ctx context.Context, scheme string, fn ColourInitializationFunc) {
 
-	err := ensureColourRoster()
+	err := RegisterColour(ctx, scheme, fn)
 
 	if err != nil {
-		return err
+		panic(err)
 	}
-
-	return colour_roster.Register(ctx, scheme, init_func)
 }
 
-func ensureColourRoster() error {
-
-	if colour_roster == nil {
-
-		r, err := roster.NewDefaultRoster()
-
-		if err != nil {
-			return err
-		}
-
-		colour_roster = r
-	}
-
-	return nil
+// RegisterColour registers 'fn' as the function used to create Colour instances for 'scheme'.
+func RegisterColour(ctx context.Context, scheme string, fn ColourInitializationFunc) error {
+	return registry.Register(ctx, scheme, fn)
 }
 
-// NewColour returns a new `Colour` instance configured by 'uri'. The value of 'uri' is parsed
-// as a `url.URL` and its scheme is used as the key for a corresponding `ColourInitializationFunc`
-// function used to instantiate the new `Colour`. It is assumed that the scheme (and initialization
-// function) have been registered by the `RegisterColour` method.
+// NewColour returns a new Colour for 'uri', using the initialization function registered for its scheme.
 func NewColour(ctx context.Context, uri string) (Colour, error) {
-
-	u, err := url.Parse(uri)
-
-	if err != nil {
-		return nil, err
-	}
-
-	scheme := u.Scheme
-
-	i, err := colour_roster.Driver(ctx, scheme)
-
-	if err != nil {
-		return nil, err
-	}
-
-	init_func := i.(ColourInitializationFunc)
-	return init_func(ctx, uri)
+	return registry.New(ctx, uri)
 }
 
-// Schemes returns the list of schemes that have been registered.
-func ColourSchemes() []string {
-
-	ctx := context.Background()
-	schemes := []string{}
-
-	err := ensureColourRoster()
-
-	if err != nil {
-		return schemes
-	}
-
-	for _, dr := range colour_roster.Drivers(ctx) {
-		scheme := fmt.Sprintf("%s://", strings.ToLower(dr))
-		schemes = append(schemes, scheme)
-	}
-
-	sort.Strings(schemes)
-	return schemes
+// Schemes returns the list of registered colour schemes.
+func Schemes() []string {
+	return registry.Schemes(context.Background())
 }

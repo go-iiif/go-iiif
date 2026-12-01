@@ -10,7 +10,7 @@ import (
 )
 
 type CommonColour struct {
-	Colour          `json:",omitempty"`
+	Colour          `json:"-"`
 	CommonName      string   `json:"name,omitempty"`
 	CommonHex       string   `json:"hex"`
 	CommonReference string   `json:"reference,omitempty"`
@@ -92,6 +92,10 @@ func (hc *CommonColour) Hex() string {
 
 func (hc *CommonColour) Reference() string {
 	return hc.CommonReference
+}
+
+func (hc *CommonColour) Closest() []Colour {
+	return hc.CommonClosest
 }
 
 func (hc *CommonColour) AppendClosest(c Colour) error {

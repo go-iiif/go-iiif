@@ -1,3 +1,5 @@
+// Command iiif-dump-config emits a go-iiif config file as Markdown, comparing the
+// IIIF Image API compliance it describes with the Level 2 specification.
 package main
 
 import (

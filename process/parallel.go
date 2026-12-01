@@ -9,19 +9,25 @@ import (
 	"net/url"
 	"sync"
 
-	iiifuri "github.com/go-iiif/go-iiif-uri"
 	iiifconfig "github.com/go-iiif/go-iiif/v8/config"
 	iiifdriver "github.com/go-iiif/go-iiif/v8/driver"
 	iiifservice "github.com/go-iiif/go-iiif/v8/service"
+	iiifuri "github.com/go-iiif/go-iiif/v8/uri"
 )
 
-// ParallelProcessURIWithInstructionSet processes 'u' according to each instruction in 'instruction_set' in concurrent processes
+// ParallelProcessURIWithInstructionSet processes 'u' with 'pr' according to each instruction in
+// 'instruction_set' concurrently. It also fingerprints the origin image (origin_fingerprint is the
+// hex-encoded SHA-1 of its body) and runs the services enabled in cfg.Profile.Services.Enable,
+// keyed by service name. The returned map contains origin, origin_uri, origin_fingerprint, the
+// service results, and the "uris" and "dimensions" ([width, height]) of each derivative by label.
+// For "idsecret" URIs each derivative is written to a rewrite URI derived from the label and format.
+// Failures of individual tasks are logged rather than returned, so the error is always nil.
 func ParallelProcessURIWithInstructionSet(ctx context.Context, cfg *iiifconfig.Config, driver iiifdriver.Driver, pr Processor, instruction_set IIIFInstructionSet, u iiifuri.URI) (map[string]any, error) {
 
 	done_ch := make(chan bool)
 	err_ch := make(chan error)
 
-	remaining := len(instruction_set) + 1 // + 1 because we fetch the palette for the source image
+	remaining := len(instruction_set) + 1 // + 1 for the task that fingerprints the source image and runs its services
 
 	results := make(map[string]any)
 	results["origin"] = u.Origin()
@@ -55,8 +61,6 @@ func ParallelProcessURIWithInstructionSet(ctx context.Context, cfg *iiifconfig.C
 		mu.Lock()
 		results["origin_fingerprint"] = fingerprint
 		mu.Unlock()
-
-		ctx := context.Background()
 
 		for _, service_name := range cfg.Profile.Services.Enable {
 
@@ -159,8 +163,6 @@ func ParallelProcessURIWithInstructionSet(ctx context.Context, cfg *iiifconfig.C
 			remaining -= 1
 		case err := <-err_ch:
 			slog.Error(err.Error())
-		default:
-			//
 		}
 	}
 

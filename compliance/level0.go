@@ -2,7 +2,7 @@ package compliance
 
 import (
 	_ "embed"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
 	"regexp"
@@ -13,11 +13,13 @@ import (
 //go:embed level0.json
 var level0_spec []byte
 
+// Level0Compliance implements Compliance for IIIF Image API level 0, using the embedded level0.json specification.
 type Level0Compliance struct {
 	Compliance
 	spec *ComplianceSpec
 }
 
+// NewLevel0Compliance returns a new Level0Compliance for config.
 func NewLevel0Compliance(config *iiifconfig.Config) (*Level0Compliance, error) {
 
 	spec, err := NewLevel0ComplianceSpecWithConfig(config)
@@ -33,6 +35,7 @@ func NewLevel0Compliance(config *iiifconfig.Config) (*Level0Compliance, error) {
 	return &compliance, nil
 }
 
+// NewLevel0ComplianceSpec returns the level 0 ComplianceSpec parsed from the embedded level0.json.
 func NewLevel0ComplianceSpec() (*ComplianceSpec, error) {
 
 	spec := ComplianceSpec{}
@@ -45,6 +48,8 @@ func NewLevel0ComplianceSpec() (*ComplianceSpec, error) {
 	return &spec, nil
 }
 
+// NewLevel0ComplianceSpecWithConfig returns the level 0 ComplianceSpec. The config is currently
+// ignored; unlike level 2, level 0 features cannot be customized.
 func NewLevel0ComplianceSpecWithConfig(config *iiifconfig.Config) (*ComplianceSpec, error) {
 
 	spec, err := NewLevel0ComplianceSpec()
@@ -56,41 +61,49 @@ func NewLevel0ComplianceSpecWithConfig(config *iiifconfig.Config) (*ComplianceSp
 	return spec, nil
 }
 
+// IsValidImageRegion returns true if region matches a supported region feature.
 func (c *Level0Compliance) IsValidImageRegion(region string) (bool, error) {
 
 	return c.isvalid("region", region)
 }
 
+// IsValidImageSize returns true if size matches a supported size feature.
 func (c *Level0Compliance) IsValidImageSize(size string) (bool, error) {
 
 	return c.isvalid("size", size)
 }
 
+// IsValidImageRotation returns true if rotation matches a supported rotation feature.
 func (c *Level0Compliance) IsValidImageRotation(rotation string) (bool, error) {
 
 	return c.isvalid("rotation", rotation)
 }
 
+// IsValidImageQuality returns true if quality matches a supported quality feature.
 func (c *Level0Compliance) IsValidImageQuality(quality string) (bool, error) {
 
 	return c.isvalid("quality", quality)
 }
 
+// IsValidImageFormat returns true if format matches a supported format feature.
 func (c *Level0Compliance) IsValidImageFormat(format string) (bool, error) {
 
 	return c.isvalid("format", format)
 }
 
+// Formats returns the names of the supported output formats.
 func (c *Level0Compliance) Formats() []string {
 
 	return c.properties(c.spec.Image.Format)
 }
 
+// Qualities returns the names of the supported qualities.
 func (c *Level0Compliance) Qualities() []string {
 
 	return c.properties(c.spec.Image.Quality)
 }
 
+// Supports returns the additional features supported by level 0, which is always an empty list.
 func (c *Level0Compliance) Supports() []string {
 
 	supports := make([]string, 0)
@@ -121,6 +134,9 @@ func (c *Level0Compliance) Supports() []string {
 	return supports
 }
 
+// isvalid tests value against the "match" expressions of the named property
+// ("region", "size", "rotation", "quality" or "format"). It returns an error if the
+// property is unknown, the value matches no feature, or the matching feature is unsupported.
 func (c *Level0Compliance) isvalid(property string, value string) (bool, error) {
 
 	var sect map[string]ComplianceDetails
@@ -172,6 +188,7 @@ func (c *Level0Compliance) isvalid(property string, value string) (bool, error) 
 	return true, nil
 }
 
+// properties returns the names of the supported features in sect.
 func (c *Level0Compliance) properties(sect map[string]ComplianceDetails) []string {
 
 	properties := make([]string, 0)
@@ -188,11 +205,13 @@ func (c *Level0Compliance) properties(sect map[string]ComplianceDetails) []strin
 	return properties
 }
 
+// Spec returns the level 0 compliance specification.
 func (c *Level0Compliance) Spec() *ComplianceSpec {
 
 	return c.spec
 }
 
+// DefaultQuality returns the supported quality marked as the default, or an error if there is none.
 func (c *Level0Compliance) DefaultQuality() (string, error) {
 
 	quality := ""

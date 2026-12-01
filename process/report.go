@@ -12,16 +12,21 @@ import (
 	"sort"
 	"strings"
 
-	iiifuri "github.com/go-iiif/go-iiif-uri"
+	iiifuri "github.com/go-iiif/go-iiif/v8/uri"
 	"github.com/jtacoma/uritemplates"
 	"github.com/tidwall/gjson"
 )
 
+// report_html is the HTML template used by GenerateProcessReportHTML.
+//
 //go:embed report.html
 var report_html string
 
+// REPORTNAME_TEMPLATE is the default URI template for process report names.
 const REPORTNAME_TEMPLATE string = "process_{sha256_origin}.json"
 
+// DeriveReportNameFromURI expands 'uri_template' to a report name for 'u'. The only variable
+// supported is {sha256_origin}, the hex-encoded SHA-256 checksum of the origin of 'u'.
 func DeriveReportNameFromURI(ctx context.Context, u iiifuri.URI, uri_template string) (string, error) {
 
 	report_vars := make(map[string]any)
@@ -47,6 +52,8 @@ func DeriveReportNameFromURI(ctx context.Context, u iiifuri.URI, uri_template st
 	return report_t.Expand(report_vars)
 }
 
+// GenerateProcessReportHTML renders an HTML report of the derivatives listed in the JSON process
+// report 'report_body', ordered from largest to smallest by area.
 func GenerateProcessReportHTML(ctx context.Context, report_body []byte) ([]byte, error) {
 
 	type Image struct {

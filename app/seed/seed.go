@@ -1,3 +1,5 @@
+// Package seed implements the application behind the iiif-tile-seed tool, which
+// pre-generates IIIF Level-0 image tiles for one or more images.
 package seed
 
 /*
@@ -34,12 +36,14 @@ import (
 	"github.com/sfomuseum/go-csvdict/v2"
 )
 
+// Run parses the default flag set (see DefaultFlagSet) and seeds tiles accordingly.
 func Run(ctx context.Context) error {
 
 	fs := DefaultFlagSet()
 	return RunWithFlagSet(ctx, fs)
 }
 
+// RunWithFlagSet derives RunOptions from fs and seeds tiles accordingly.
 func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 
 	opts, err := RunOptionsFromFlagSet(ctx, fs)
@@ -51,6 +55,14 @@ func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 	return RunWithOptions(ctx, opts)
 }
 
+// RunWithOptions seeds tiles for images according to opts.Mode, using at most opts.Workers concurrent workers.
+// In "cli" (or "-") mode the URIs in opts.Paths are seeded and the function returns. In "csv" mode each
+// path is a CSV file whose rows name a "source_filename" and, optionally, "source_root", "target_filename"
+// and "target_root" columns; the roots override the config's images source and derivatives cache for that row.
+// In "fsnotify" mode the (file://) images source is watched and newly created files are seeded until the
+// process is stopped. In "lambda" mode a Lambda handler is started which seeds the S3 objects named in each
+// incoming event. Any other mode returns an error. If opts.GenerateHTML is true an on-complete callback is
+// added which writes the HTML/JavaScript/CSS assets for viewing tiles in the target's directory.
 func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 	if opts.Verbose {

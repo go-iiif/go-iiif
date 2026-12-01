@@ -1,3 +1,5 @@
+// Package native provides a pure-Go IIIF image driver, registered as "native",
+// built on the standard library image packages and anthonynsimon/bild.
 package native
 
 import (
@@ -24,15 +26,20 @@ func init() {
 	}
 }
 
+// NativeDriver is an iiifdriver.Driver that creates NativeImage instances.
 type NativeDriver struct {
 	iiifdriver.Driver
 }
 
+// NewNativeDriver returns a new NativeDriver. The 'uri' is ignored.
 func NewNativeDriver(ctx context.Context, uri string) (iiifdriver.Driver, error) {
 	dr := &NativeDriver{}
 	return dr, nil
 }
 
+// NewImageFromConfigWithSource reads the image 'id' from 'src', decodes it (applying any EXIF
+// rotation), derives its colour model, converts Display P3 and Adobe RGB images accordingly,
+// and returns the result as a NativeImage.
 func (dr *NativeDriver) NewImageFromConfigWithSource(ctx context.Context, config *iiifconfig.Config, src iiifsource.Source, id string) (iiifimage.Image, error) {
 
 	logger := slog.Default()
@@ -99,6 +106,9 @@ func (dr *NativeDriver) NewImageFromConfigWithSource(ctx context.Context, config
 	return &im, nil
 }
 
+// NewImageFromConfigWithCache returns the image 'id', using the body stored in 'cache' if present.
+// Otherwise the image is created from the source defined in 'config' and its body is
+// written to 'cache' in the background.
 func (dr *NativeDriver) NewImageFromConfigWithCache(ctx context.Context, config *iiifconfig.Config, cache iiifcache.Cache, id string) (iiifimage.Image, error) {
 
 	var image iiifimage.Image
@@ -121,21 +131,42 @@ func (dr *NativeDriver) NewImageFromConfigWithCache(ctx context.Context, config 
 
 	} else {
 
-		image, err = dr.NewImageFromConfig(ctx, config, id)
+		src, err := iiifsource.NewSource(ctx, config.Images.Source.URI)
+
+		if err != nil {
+			return nil, fmt.Errorf("Failed to create source for '%s', %w", id, err)
+		}
+
+		body, err := src.Read(id)
+
+		if err != nil {
+			return nil, fmt.Errorf("Failed to read body for '%s', %w", id, err)
+		}
+
+		mem_src, err := iiifsource.NewMemorySourceWithKey(id, body)
+
+		if err != nil {
+			return nil, fmt.Errorf("Failed to derive memory source for '%s', %w", id, err)
+		}
+
+		image, err = dr.NewImageFromConfigWithSource(ctx, config, mem_src, id)
 
 		if err != nil {
 			return nil, fmt.Errorf("Failed to derive image from config for '%s', %w", id, err)
 		}
 
+		// Cache the original bytes rather than re-encoding the decoded image, which is
+		// slow, lossy, and races with any transformation applied to it.
 		go func() {
 			slog.Debug("Cache image source", "id", id)
-			cache.Set(id, image.Body())
+			cache.Set(id, body)
 		}()
 	}
 
 	return image, nil
 }
 
+// NewImageFromConfig returns the image 'id' read from the source defined by cfg.Images.Source.URI.
 func (dr *NativeDriver) NewImageFromConfig(ctx context.Context, cfg *iiifconfig.Config, id string) (iiifimage.Image, error) {
 
 	source, err := iiifsource.NewSource(ctx, cfg.Images.Source.URI)

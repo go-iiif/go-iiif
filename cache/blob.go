@@ -18,7 +18,8 @@ import (
 	"gocloud.dev/blob"
 )
 
-// A BlobCache is a Cache that includes attributes specific to a blob such as the bucket_uri and acl configuration.
+// BlobCache is a Cache backed by a GoCloud blob bucket. It also records the bucket URI, URI scheme
+// and (S3 only) the canned ACL applied to objects written by Set.
 type BlobCache struct {
 	Cache
 	bucket_uri string
@@ -36,7 +37,9 @@ func init() {
 	}
 }
 
-// RegisterBloblCacheSchemes will explicitly register all the schemes associated with the
+// RegisterBlobCacheSchemes explicitly registers NewBlobCache for every bucket scheme known to the
+// GoCloud default URL mux that has not already been registered. It is called automatically by this
+// package's init function.
 func RegisterBlobCacheSchemes(ctx context.Context) error {
 
 	register_mu.Lock()
@@ -68,7 +71,8 @@ func RegisterBlobCacheSchemes(ctx context.Context) error {
 	return nil
 }
 
-// NewBlobCache returns a BlobCache using the GoCloud package.
+// NewBlobCache returns a new BlobCache for the GoCloud bucket identified by 'uri'. If 'uri' has an
+// "acl" query parameter and a scheme starting with "s3", that canned ACL is applied to objects written by Set.
 func NewBlobCache(ctx context.Context, uri string) (Cache, error) {
 
 	b, err := bucket.OpenBucket(ctx, uri)
@@ -107,11 +111,12 @@ func NewBlobCache(ctx context.Context, uri string) (Cache, error) {
 	return bc, nil
 }
 
+// String returns the bucket URI used to create the BlobCache.
 func (bc *BlobCache) String() string {
 	return bc.bucket_uri
 }
 
-// Exists returns a bool set to true if the configured bucket exists.
+// Exists returns true if a blob with the key 'uri' exists in the bucket. Any error is treated as false.
 func (bc *BlobCache) Exists(uri string) bool {
 
 	ctx := context.Background()
@@ -125,7 +130,7 @@ func (bc *BlobCache) Exists(uri string) bool {
 	return exists
 }
 
-// Get reads data from a BlobCache location.
+// Get returns the contents of the blob with the key 'uri'.
 func (bc *BlobCache) Get(uri string) ([]byte, error) {
 
 	ctx := context.Background()
@@ -141,14 +146,14 @@ func (bc *BlobCache) Get(uri string) ([]byte, error) {
 	return io.ReadAll(r)
 }
 
-// Set writes data to a BlobCache location.
+// Set writes 'body' to the blob with the key 'uri', applying the configured ACL for S3 buckets.
 func (bc *BlobCache) Set(uri string, body []byte) error {
 
 	ctx := context.Background()
 
 	var wr_opts *blob.WriterOptions
 
-	// see notes above in NewBlobCacheFromURI
+	// see notes above in NewBlobCache
 
 	logger := slog.Default()
 	logger = logger.With("bucket uri", bc.bucket_uri)
@@ -210,12 +215,13 @@ func (bc *BlobCache) Set(uri string, body []byte) error {
 	return nil
 }
 
-// Unset deletes data from a BlobCache location.
+// Unset deletes the blob with the key 'uri'.
 func (bc *BlobCache) Unset(uri string) error {
 	ctx := context.Background()
 	return bc.bucket.Delete(ctx, uri)
 }
 
+// Close closes the underlying bucket.
 func (bc *BlobCache) Close() error {
 	return bc.bucket.Close()
 }

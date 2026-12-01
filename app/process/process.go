@@ -1,3 +1,5 @@
+// Package process implements the application behind the iiif-process tool, which
+// produces multiple derivatives of one or more images according to an instructions set.
 package process
 
 /*
@@ -26,32 +28,44 @@ import (
 	"github.com/aaronland/gocloud/blob/bucket"
 	"github.com/aws/aws-lambda-go/lambda"
 	"github.com/fsnotify/fsnotify"
-	iiifuri "github.com/go-iiif/go-iiif-uri"
 	iiifaws "github.com/go-iiif/go-iiif/v8/aws"
 	iiifconfig "github.com/go-iiif/go-iiif/v8/config"
 	iiifdriver "github.com/go-iiif/go-iiif/v8/driver"
 	iiifprocess "github.com/go-iiif/go-iiif/v8/process"
+	iiifuri "github.com/go-iiif/go-iiif/v8/uri"
 	"gocloud.dev/blob"
 )
 
+// ProcessResultsReport maps the origin of each processed URI to the results of processing it.
 type ProcessResultsReport map[string]any
 
+// ProcessOptions defines the options used by ProcessMany and GenerateReports.
 type ProcessOptions struct {
-	Config             *iiifconfig.Config
-	Driver             iiifdriver.Driver
-	Processor          iiifprocess.Processor
-	Instructions       iiifprocess.IIIFInstructionSet
-	Report             bool
-	ReportTemplate     string
-	ReportBucket       *blob.Bucket
+	// Config is the go-iiif config.
+	Config *iiifconfig.Config
+	// Driver is the graphics driver used to process images.
+	Driver iiifdriver.Driver
+	// Processor is the IIIF processor used to produce derivatives.
+	Processor iiifprocess.Processor
+	// Instructions is the set of processing instructions to apply to each URI.
+	Instructions iiifprocess.IIIFInstructionSet
+	// Report enables writing a JSON process report for each URI.
+	Report bool
+	// ReportTemplate is the URI template used to derive report filenames.
+	ReportTemplate string
+	// ReportBucket is the bucket JSON reports are written to. If nil reports are written to the derivatives cache.
+	ReportBucket *blob.Bucket
+	// GenerateReportHTML enables writing an HTML page listing the images in each report to the derivatives cache.
 	GenerateReportHTML bool
 }
 
+// Run parses the default flag set (see DefaultFlagSet) and processes images accordingly.
 func Run(ctx context.Context) error {
 	fs := DefaultFlagSet()
 	return RunWithFlagSet(ctx, fs)
 }
 
+// RunWithFlagSet derives RunOptions from fs and processes images accordingly.
 func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 
 	opts, err := RunOptionsFromFlagSet(ctx, fs)
@@ -63,6 +77,11 @@ func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 	return RunWithOptions(ctx, opts)
 }
 
+// RunWithOptions processes images according to opts.Mode. In "cli" mode the URIs in opts.Paths
+// are processed and the function returns. In "fsnotify" mode the (file://) images source is watched
+// and newly created files are processed until the process is stopped. In "lambda" mode a
+// Lambda handler is started which processes the S3 objects named in each incoming event.
+// Any other mode returns an error. If opts.ReportHTML is true then opts.Report is set to true.
 func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 	if opts.Verbose {
@@ -261,6 +280,10 @@ func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 	return nil
 }
 
+// ProcessMany processes each of uris using the instructions in opts and returns a report
+// mapping each URI's origin to its processing results. Processing stops at the first error, in which
+// case the results gathered so far are returned alongside the error. If opts.Report is true a report
+// is written for each URI; failures to write reports are logged but not returned.
 func ProcessMany(ctx context.Context, opts *ProcessOptions, uris ...iiifuri.URI) (*ProcessResultsReport, error) {
 
 	results := make(ProcessResultsReport)

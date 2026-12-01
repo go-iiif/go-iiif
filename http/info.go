@@ -1,6 +1,7 @@
 package http
 
 import (
+	"bytes"
 	"fmt"
 	gohttp "net/http"
 	"sync"
@@ -14,6 +15,9 @@ import (
 	iiifservice "github.com/go-iiif/go-iiif/v8/service"
 )
 
+// InfoHandler returns a handler that serves IIIF Image API v2 image information (info.json)
+// responses as JSON, including any services enabled in the configuration.
+// Source images are loaded using images_cache.
 func InfoHandler(config *iiifconfig.Config, driver iiifdriver.Driver, images_cache iiifcache.Cache) (gohttp.HandlerFunc, error) {
 
 	fn := func(rsp gohttp.ResponseWriter, req *gohttp.Request) {
@@ -72,8 +76,8 @@ func InfoHandler(config *iiifconfig.Config, driver iiifdriver.Driver, images_cac
 			services := make([]iiifservice.Service, count_services)
 
 			mu := new(sync.RWMutex)
-			done_ch := make(chan bool)
-			err_ch := make(chan error)
+			done_ch := make(chan bool, count_services)
+			err_ch := make(chan error, count_services)
 
 			for idx, service_name := range config.Profile.Services.Enable {
 
@@ -119,16 +123,20 @@ func InfoHandler(config *iiifconfig.Config, driver iiifdriver.Driver, images_cac
 			logger.Debug("Time to load services", "count", count_services, "time", time.Since(ts1))
 		}
 
-		rsp.Header().Set("Content-Type", "application/json")
-		rsp.Header().Set("Access-Control-Allow-Origin", "*")
+		// Marshal to a buffer first so that a failure can still produce a 500.
+		var buf bytes.Buffer
 
-		err = info.MarshalJSON(rsp)
+		err = info.MarshalJSON(&buf)
 
 		if err != nil {
 			logger.Error("Failed to marshal info", "error", err)
 			gohttp.Error(rsp, "Internal server error", gohttp.StatusInternalServerError)
 			return
 		}
+
+		rsp.Header().Set("Content-Type", "application/json")
+		rsp.Header().Set("Access-Control-Allow-Origin", "*")
+		rsp.Write(buf.Bytes())
 	}
 
 	h := gohttp.HandlerFunc(fn)

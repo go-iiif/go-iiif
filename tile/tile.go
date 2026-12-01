@@ -1,3 +1,4 @@
+// Package tile defines types for IIIF tiles and for seeding tile caches.
 package tile
 
 // Tile defines an interface for IIIF tiles

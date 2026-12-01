@@ -1,3 +1,5 @@
+// Package dump implements the application behind the iiif-dump-config tool, which
+// emits the IIIF Image API compliance of a go-iiif config file as Markdown tables.
 package dump
 
 import (
@@ -11,6 +13,8 @@ import (
 	iiiflevel "github.com/go-iiif/go-iiif/v8/level"
 )
 
+// FeatureDetails describes a single IIIF Image API feature, comparing what the
+// Level 2 specification requires and supports with what the config requires and supports.
 type FeatureDetails struct {
 	feature          string
 	syntax           string
@@ -20,6 +24,7 @@ type FeatureDetails struct {
 	supported_config bool
 }
 
+// Sorted returns the keys of h in lexical order.
 func Sorted(h map[string]FeatureDetails) []string {
 
 	keys := make([]string, 0)
@@ -32,11 +37,14 @@ func Sorted(h map[string]FeatureDetails) []string {
 	return keys
 }
 
+// Run parses the default flag set (see DefaultFlagSet) and writes the Markdown
+// compliance tables to standard output.
 func Run(ctx context.Context) error {
 	fs := DefaultFlagSet()
 	return RunWithFlagSet(ctx, fs)
 }
 
+// RunWithFlagSet derives RunOptions from fs and writes the Markdown compliance tables to standard output.
 func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 
 	opts, err := RunOptionsFromFlagSet(ctx, fs)
@@ -48,6 +56,9 @@ func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 	return RunWithOptions(ctx, opts)
 }
 
+// RunWithOptions writes to standard output a Markdown table for each of the region, size,
+// rotation, quality and format parameters, comparing the Level 2 specification with the
+// compliance derived from opts.Config.
 func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 	if opts.Verbose {

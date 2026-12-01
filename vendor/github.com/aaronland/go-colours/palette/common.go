@@ -1,13 +1,13 @@
 package palette
 
 import (
-	"encoding/json"
+	"encoding/json/v2"
 
 	"github.com/aaronland/go-colours"
 )
 
 type CommonPalette struct {
-	Palette         `json:",omitempty"`
+	Palette         `json:"-"`
 	CommonReference string                  `json:"reference"`
 	CommonColours   []*colours.CommonColour `json:"colours,omitempty"`
 }

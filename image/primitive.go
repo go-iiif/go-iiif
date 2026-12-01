@@ -15,14 +15,22 @@ import (
 	"github.com/fogleman/primitive/primitive"
 )
 
+// PrimitiveOptions defines the parameters for recreating an image from geometric shapes with PrimitiveImage.
 type PrimitiveOptions struct {
-	Alpha      int
-	Mode       int
+	// Alpha is the alpha (opacity) value of the shapes, from 0 to 255.
+	Alpha int
+	// Mode is the primitive shape type (0=combo, 1=triangle, 2=rect, 3=ellipse, 4=circle, 5=rotatedrect).
+	Mode int
+	// Iterations is the number of shapes to add.
 	Iterations int
-	Size       int
-	Animated   bool
+	// Size is the size in pixels of the longest side of the working image; if 0 the longest side of the source image is used.
+	Size int
+	// Animated, if true, produces an animated GIF built from the frames recorded while adding shapes instead of a single still image.
+	Animated bool
 }
 
+// PrimitiveImage replaces the body of im with a representation of it composed of geometric
+// shapes, as produced by github.com/fogleman/primitive. If opts.Animated is true the result is an animated GIF.
 func PrimitiveImage(im Image, opts PrimitiveOptions) error {
 
 	dims, err := im.Dimensions()

@@ -6,14 +6,18 @@ import (
 	"log/slog"
 	"strings"
 
-	iiifuri "github.com/go-iiif/go-iiif-uri"
 	iiifcache "github.com/go-iiif/go-iiif/v8/cache"
 	iiifconfig "github.com/go-iiif/go-iiif/v8/config"
 	iiifdriver "github.com/go-iiif/go-iiif/v8/driver"
 	iiifimage "github.com/go-iiif/go-iiif/v8/image"
 	iiiflevel "github.com/go-iiif/go-iiif/v8/level"
+	iiifuri "github.com/go-iiif/go-iiif/v8/uri"
 )
 
+// TransformURIWithInstructions applies the instructions 'i' to the image identified by the origin of 'u'.
+// The image is read through 'source_cache' and the result is written to 'dest_cache'. If 'u' has the
+// "rewrite" scheme the derivative is stored at the target of 'u'; otherwise the target is derived from
+// the target of 'u' and the transformation. It returns a file URI for the derivative and the transformed image.
 func TransformURIWithInstructions(ctx context.Context, u iiifuri.URI, i IIIFInstructions, config *iiifconfig.Config, driver iiifdriver.Driver, source_cache iiifcache.Cache, dest_cache iiifcache.Cache) (iiifuri.URI, iiifimage.Image, error) {
 
 	origin := u.Origin()

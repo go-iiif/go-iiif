@@ -6,10 +6,13 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"image"
+	"image/draw"
 	"image/gif"
 	"log/slog"
+	"strings"
 
 	"github.com/aaronland/go-image/v2/colour"
 	"github.com/aaronland/go-image/v2/decode"
@@ -24,6 +27,7 @@ import (
 	"github.com/muesli/smartcrop/nfnt"
 )
 
+// NativeImage is an iiifimage.Image backed by a Go image.Image.
 type NativeImage struct {
 	iiifimage.Image
 	config    *iiifconfig.Config
@@ -35,19 +39,23 @@ type NativeImage struct {
 	model     colour.Model
 }
 
+// NativeDimensions is an iiifimage.Dimensions derived from image bounds.
 type NativeDimensions struct {
 	iiifimage.Dimensions
 	bounds image.Rectangle
 }
 
+// Height returns the height of the image bounds.
 func (d *NativeDimensions) Height() int {
-	return d.bounds.Max.Y
+	return d.bounds.Dy()
 }
 
+// Width returns the width of the image bounds.
 func (d *NativeDimensions) Width() int {
-	return d.bounds.Max.X
+	return d.bounds.Dx()
 }
 
+// Update replaces the image data and format with those decoded from 'body'.
 func (im *NativeImage) Update(body []byte) error {
 
 	img, img_fmt, err := decodeImageBytes(body)
@@ -62,34 +70,41 @@ func (im *NativeImage) Update(body []byte) error {
 	return nil
 }
 
+// Body returns the image encoded in its current format, or nil if encoding fails.
 func (im *NativeImage) Body() []byte {
 	body, _ := encodeImage(im.img, im.format)
 	return body
 }
 
+// Format returns the format (as reported by the decoder) of the image.
 func (im *NativeImage) Format() string {
 
 	return im.format
 }
 
+// ColourModel returns the colour model derived when the image was created.
 func (im *NativeImage) ColourModel() colour.Model {
 
 	return im.model
 }
 
+// ContentType returns the same value as Format.
 func (im *NativeImage) ContentType() string {
 	return im.Format()
 }
 
+// Identifier returns the identifier of the image.
 func (im *NativeImage) Identifier() string {
 	return im.id
 }
 
+// Rename sets the identifier of the image to 'id'.
 func (im *NativeImage) Rename(id string) error {
 	im.id = id
 	return nil
 }
 
+// Dimensions returns the dimensions of the image.
 func (im *NativeImage) Dimensions() (iiifimage.Dimensions, error) {
 
 	dims := &NativeDimensions{
@@ -99,6 +114,9 @@ func (im *NativeImage) Dimensions() (iiifimage.Dimensions, error) {
 	return dims, nil
 }
 
+// Transform applies the IIIF region, size, rotation, quality and format parameters of 't'
+// to the image, followed by any custom transformations. The mirror (if any) is applied
+// before the rotation. An error is returned if any set of instructions cannot be derived.
 func (im *NativeImage) Transform(t *iiifimage.Transformation) error {
 
 	if t.Region != "full" {
@@ -106,13 +124,13 @@ func (im *NativeImage) Transform(t *iiifimage.Transformation) error {
 		rgi, err := t.RegionInstructions(im)
 
 		if err != nil {
-			return fmt.Errorf("Failed to derive region instructions, %w", err)
+			return fmt.Errorf("Failed to derive region instructions, %w", errors.Join(iiifimage.ErrInvalidTransformation, err))
 		}
 
 		si, err := t.SizeInstructions(im)
 
 		if err != nil {
-			return fmt.Errorf("Failed to derive size instructions, %w", err)
+			return fmt.Errorf("Failed to derive size instructions, %w", errors.Join(iiifimage.ErrInvalidTransformation, err))
 		}
 
 		if rgi.SmartCrop {
@@ -133,7 +151,15 @@ func (im *NativeImage) Transform(t *iiifimage.Transformation) error {
 				SubImage(r image.Rectangle) image.Image
 			}
 
-			cropped := im.img.(SubImager).SubImage(topCrop)
+			var cropped image.Image
+
+			if si, ok := im.img.(SubImager); ok {
+				cropped = si.SubImage(topCrop)
+			} else {
+				dst := image.NewRGBA(image.Rect(0, 0, topCrop.Dx(), topCrop.Dy()))
+				draw.Draw(dst, dst.Bounds(), im.img, topCrop.Min, draw.Src)
+				cropped = dst
+			}
 
 			if cropped.Bounds().Dx() != width || cropped.Bounds().Dy() != height {
 				cropped = resizer.Resize(cropped, uint(width), uint(height))
@@ -163,10 +189,18 @@ func (im *NativeImage) Transform(t *iiifimage.Transformation) error {
 
 	if t.Size != "max" && t.Size != "full" {
 
-		si, err := t.SizeInstructions(im)
+		// The region (if any) has already been applied, so size the image as it now is
+		// rather than resolving the region a second time against the cropped image.
+		dims, err := im.Dimensions()
 
 		if err != nil {
-			return err
+			return fmt.Errorf("Failed to derive dimensions, %w", err)
+		}
+
+		si, err := t.SizeInstructionsWithDimensions(im, dims.Width(), dims.Height())
+
+		if err != nil {
+			return fmt.Errorf("Failed to derive size instructions, %w", errors.Join(iiifimage.ErrInvalidTransformation, err))
 		}
 
 		w := si.Width
@@ -182,19 +216,21 @@ func (im *NativeImage) Transform(t *iiifimage.Transformation) error {
 	ri, err := t.RotationInstructions(im)
 
 	if err != nil {
-		return nil
+		return fmt.Errorf("Failed to derive rotation instructions, %w", errors.Join(iiifimage.ErrInvalidTransformation, err))
 	}
 
 	// auto-rotate checks... are they necessary in a plain-vanilla Go context?
 
-	if ri.Angle > 0.0 {
-		angle := float64(ri.Angle)
-		img := transform.Rotate(im.img, angle, nil)
+	// IIIF applies the mirror first and then the rotation.
+	if ri.Flip {
+		img := transform.FlipH(im.img)
 		im.img = img
 	}
 
-	if ri.Flip {
-		img := transform.FlipH(im.img)
+	angle := ((ri.Angle % 360) + 360) % 360
+
+	if angle != 0 {
+		img := transform.Rotate(im.img, float64(angle), &transform.RotationOptions{ResizeBounds: true})
 		im.img = img
 	}
 
@@ -217,35 +253,16 @@ func (im *NativeImage) Transform(t *iiifimage.Transformation) error {
 		return err
 	}
 
-	encode := false
+	// The conversion happens once, in Body, when the image is encoded.
+	if normalize_format(fi.Format) != normalize_format(im.format) {
 
-	if fi.Format != im.format {
+		content_type, ok := content_type_for_format(fi.Format)
 
-		encode = true
-
-		// sigh... computers, amirite?
-
-		if fi.Format == "jpg" && im.format == "image/jpeg" {
-			encode = false
-		}
-	}
-
-	if encode {
-
-		body, err := encodeImage(im.img, fi.Format)
-
-		if err != nil {
-			return fmt.Errorf("Failed to encode image, %w", err)
+		if !ok {
+			return fmt.Errorf("Unsupported encoding, '%s'", fi.Format)
 		}
 
-		img, img_fmt, err := decodeImageBytes(body)
-
-		if err != nil {
-			return fmt.Errorf("Failed to decode image, %w", err)
-		}
-
-		im.img = img
-		im.format = img_fmt
+		im.format = content_type
 	}
 
 	err = iiifimage.ApplyCustomTransformations(t, im)
@@ -257,6 +274,7 @@ func (im *NativeImage) Transform(t *iiifimage.Transformation) error {
 	return nil
 }
 
+// decodeImageBytes decodes 'body' without applying EXIF rotation and returns the image and its format.
 func decodeImageBytes(body []byte) (image.Image, string, error) {
 
 	ctx := context.Background()
@@ -277,6 +295,7 @@ func decodeImageBytes(body []byte) (image.Image, string, error) {
 	return im, content_type, nil
 }
 
+// encodeImage encodes 'im' in 'format', which may be a short name or a MIME type.
 func encodeImage(im image.Image, format string) ([]byte, error) {
 
 	ctx := context.Background()
@@ -296,8 +315,8 @@ func encodeImage(im image.Image, format string) ([]byte, error) {
 	case "gif", "image/gif":
 		opts := gif.Options{}
 		err = gif.Encode(wr, im, &opts)
-	case "tiff", "image/tiff":
-		err = encode.EncodeJPEG(ctx, wr, im, nil, nil)
+	case "tif", "tiff", "image/tiff":
+		err = encode.EncodeTIFF(ctx, wr, im, nil, nil)
 	case "heic", "image/heic":
 		err = encode.EncodeHEIC(ctx, wr, im, nil)
 	default:
@@ -309,7 +328,46 @@ func encodeImage(im image.Image, format string) ([]byte, error) {
 		return nil, err
 	}
 
-	wr.Flush()
+	err = wr.Flush()
+
+	if err != nil {
+		slog.Error("Failed to flush encoded image", "error", err)
+		return nil, err
+	}
 
 	return b.Bytes(), nil
+}
+
+// normalize_format maps short format names and MIME types to a single canonical name.
+func normalize_format(format string) string {
+
+	switch strings.ToLower(format) {
+	case "jpg", "jpeg", "image/jpeg":
+		return "jpg"
+	case "tif", "tiff", "image/tiff":
+		return "tif"
+	default:
+		return strings.TrimPrefix(strings.ToLower(format), "image/")
+	}
+}
+
+// content_type_for_format returns the MIME type of a format that encodeImage can produce.
+func content_type_for_format(format string) (string, bool) {
+
+	switch normalize_format(format) {
+	case "bmp":
+		return "image/bmp", true
+	case "jpg":
+		return "image/jpeg", true
+	case "png":
+		return "image/png", true
+	case "gif":
+		return "image/gif", true
+	case "tif":
+		return "image/tiff", true
+	case "heic":
+		return "image/heic", true
+	default:
+		return "", false
+	}
 }

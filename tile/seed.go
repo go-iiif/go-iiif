@@ -20,22 +20,32 @@ import (
 	iiifsource "github.com/go-iiif/go-iiif/v8/source"
 )
 
+// TileSeedOnCompleteFunc is a callback invoked when seeding of an image completes. Its arguments
+// are the config, the source and alternate identifiers, the number of tiles and any error.
 type TileSeedOnCompleteFunc func(*iiifconfig.Config, string, string, int, error)
 
+// TileSeed pre-generates IIIF tiles for images and stores them in the derivatives cache.
 type TileSeed struct {
 	config            *iiifconfig.Config
 	driver            iiifdriver.Driver
 	level             iiiflevel.Level
 	images_cache      iiifcache.Cache
 	derivatives_cache iiifcache.Cache
-	Endpoint          string
-	Height            int
-	Width             int
-	Quality           string
-	Format            string
-	procs             int
+	// Endpoint is the IIIF endpoint used to create the level 0 compliance and info.json.
+	Endpoint string
+	// Height is the height in pixels of a tile at scale factor 1.
+	Height int
+	// Width is the width in pixels of a tile at scale factor 1.
+	Width int
+	// Quality is the IIIF quality of the tiles; "default" is replaced by the compliance's default quality.
+	Quality string
+	// Format is the IIIF format of the tiles.
+	Format string
+	procs  int
 }
 
+// NewTileSeed returns a new TileSeed producing tiles of 'w' by 'h' pixels, in the given quality
+// and format, using the driver and caches defined in 'config'.
 func NewTileSeed(ctx context.Context, config *iiifconfig.Config, h int, w int, endpoint string, quality string, format string) (*TileSeed, error) {
 
 	driver, err := iiifdriver.NewDriver(ctx, config.Graphics.Driver)
@@ -88,6 +98,10 @@ func NewTileSeed(ctx context.Context, config *iiifconfig.Config, h int, w int, e
 	return &ts, nil
 }
 
+// SeedTiles generates tiles for the image 'src_id' at each of the scale factors in 'scales' and
+// caches them under 'alt_id', followed by an info.json file. Existing tiles are skipped unless
+// 'refresh' is true. It returns the number of tiles generated (including skipped tiles) and an error
+// if the image or info.json could not be created; failures for individual tiles are only logged.
 func (ts *TileSeed) SeedTiles(ctx context.Context, src_id string, alt_id string, scales []int, refresh bool) (int, error) {
 
 	logger := slog.Default()
@@ -254,6 +268,8 @@ func (ts *TileSeed) SeedTiles(ctx context.Context, src_id string, alt_id string,
 	return count, nil
 }
 
+// TileSizes returns the transformations needed to cut the image 'im' into tiles at the scale
+// factor 'sf'. It returns an error if tiles at that scale factor would each cover the whole image.
 func (ts *TileSeed) TileSizes(im iiifimage.Image, sf int) ([]*iiifimage.Transformation, error) {
 
 	logger := slog.Default()

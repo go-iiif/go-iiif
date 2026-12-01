@@ -1,8 +1,5 @@
 package cache
 
-// This is nearly indistinguishable from cache/memory.go and maybe they should
-// be reconciled but not today...
-
 import (
 	"context"
 	"fmt"
@@ -10,7 +7,7 @@ import (
 	"github.com/dgraph-io/ristretto/v2"
 )
 
-// A MemoryCache represents a cache location in memory.
+// MemoryCache is an in-memory Cache backed by a ristretto cache.
 type MemoryCache struct {
 	Cache
 	cache *ristretto.Cache[string, []byte]
@@ -25,7 +22,8 @@ func init() {
 	}
 }
 
-// RegisterMemoryCacheSchemes will...
+// RegisterMemoryCacheSchemes registers NewMemoryCache for the "memory" scheme if it has not already
+// been registered. It is called automatically by this package's init function.
 func RegisterMemoryCacheSchemes(ctx context.Context) error {
 
 	register_mu.Lock()
@@ -55,7 +53,8 @@ func RegisterMemoryCacheSchemes(ctx context.Context) error {
 	return nil
 }
 
-// NewMemoryCache returns a new `MemoryCache` instance derived from 'uri'
+// NewMemoryCache returns a new MemoryCache. The value of 'uri' is only retained for String; the cache
+// is sized to track 10M keys with a maximum cost of 1GB.
 func NewMemoryCache(ctx context.Context, uri string) (Cache, error) {
 
 	cache, err := ristretto.NewCache(&ristretto.Config[string, []byte]{
@@ -76,11 +75,12 @@ func NewMemoryCache(ctx context.Context, uri string) (Cache, error) {
 	return &mc, nil
 }
 
+// String returns the URI used to create the MemoryCache.
 func (mc *MemoryCache) String() string {
 	return mc.uri
 }
 
-// Exists returns a bool set to true if the configured memory location exists.
+// Exists returns true if 'key' is present in the cache.
 func (mc *MemoryCache) Exists(key string) bool {
 
 	_, ok := mc.cache.Get(key)
@@ -88,7 +88,7 @@ func (mc *MemoryCache) Exists(key string) bool {
 	return ok
 }
 
-// Get reads data from a memory location.
+// Get returns the value for 'key' or an error if it is not in the cache.
 func (mc *MemoryCache) Get(key string) ([]byte, error) {
 
 	data, ok := mc.cache.Get(key)
@@ -100,7 +100,7 @@ func (mc *MemoryCache) Get(key string) ([]byte, error) {
 	return data, nil
 }
 
-// Set writes data to a memory location.
+// Set stores 'data' under 'key' with a cost of 1. It returns an error if the cache rejects the item.
 func (mc *MemoryCache) Set(key string, data []byte) error {
 
 	ok := mc.cache.Set(key, data, 1)
@@ -112,12 +112,13 @@ func (mc *MemoryCache) Set(key string, data []byte) error {
 	return nil
 }
 
-// Unset deletes data from a memory location.
+// Unset removes 'key' from the cache.
 func (mc *MemoryCache) Unset(key string) error {
 	mc.cache.Del(key)
 	return nil
 }
 
+// Close closes the underlying ristretto cache.
 func (mc *MemoryCache) Close() error {
 	mc.cache.Close()
 	return nil

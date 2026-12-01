@@ -1,21 +1,32 @@
+// Package http provides net/http handlers and helpers for serving IIIF Image API requests.
 package http
 
 import (
 	"expvar"
 	"fmt"
 	"log/slog"
+	"net"
 	gohttp "net/http"
-	"strings"
 )
 
+// ExpvarHandler returns a handler that writes all published expvar variables as a JSON object.
+// Requests are only served if the remote address is 127.0.0.1 or matches host; all others
+// receive a 403 Forbidden response.
 func ExpvarHandler(host string) (gohttp.HandlerFunc, error) {
 
 	fn := func(rsp gohttp.ResponseWriter, req *gohttp.Request) {
 
-		remote := strings.Split(req.RemoteAddr, ":")
+		remote, _, err := net.SplitHostPort(req.RemoteAddr)
 
-		if remote[0] != "127.0.0.1" && remote[0] != host {
-			slog.Debug("Invalid host", "remote", remote[0], "allowed", host)
+		if err != nil {
+			remote = req.RemoteAddr
+		}
+
+		ip := net.ParseIP(remote)
+		allowed := (ip != nil && ip.IsLoopback()) || (host != "" && remote == host)
+
+		if !allowed {
+			slog.Debug("Invalid host", "remote", remote, "allowed", host)
 			gohttp.Error(rsp, "No soup for you!", gohttp.StatusForbidden)
 			return
 		}

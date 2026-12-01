@@ -2,7 +2,7 @@ package process
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"fmt"
 	"log/slog"
 	"path/filepath"
@@ -11,6 +11,10 @@ import (
 	iiifprocess "github.com/go-iiif/go-iiif/v8/process"
 )
 
+// GenerateReports writes the JSON encoding of rsp as a processing report. If opts.ReportBucket is set the
+// report is written there using the base name of key, otherwise it is written to the derivatives cache
+// using key. If opts.GenerateReportHTML is true an HTML version of the report is also written to the
+// derivatives cache as "index.html" in the directory of key.
 func GenerateReports(ctx context.Context, opts *ProcessOptions, key string, rsp map[string]any) error {
 
 	rsp_body, err := json.Marshal(rsp)

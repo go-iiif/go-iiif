@@ -1,7 +1,12 @@
 package http
 
 import (
+	"crypto/sha256"
+	"encoding/binary"
+	"encoding/hex"
+	"errors"
 	gohttp "net/http"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -10,9 +15,13 @@ import (
 	iiifdriver "github.com/go-iiif/go-iiif/v8/driver"
 	iiifimage "github.com/go-iiif/go-iiif/v8/image"
 	iiiflevel "github.com/go-iiif/go-iiif/v8/level"
-	iiifsource "github.com/go-iiif/go-iiif/v8/source"
 )
 
+// ImageHandler returns a handler that serves IIIF Image API image requests.
+// It validates the requested transformation against the configured compliance level and
+// serves the result from derivatives_cache if present. Otherwise the source image is
+// loaded using images_cache, transformed, cached in derivatives_cache and returned.
+// Invalid requests yield 400, unknown images 404 and other failures 500.
 func ImageHandler(config *iiifconfig.Config, driver iiifdriver.Driver, images_cache iiifcache.Cache, derivatives_cache iiifcache.Cache) (gohttp.HandlerFunc, error) {
 
 	fn := func(rsp gohttp.ResponseWriter, req *gohttp.Request) {
@@ -63,43 +72,20 @@ func ImageHandler(config *iiifconfig.Config, driver iiifdriver.Driver, images_ca
 			return
 		}
 
-		uri, err := transformation.ToURI(params.Identifier)
-
-		if err != nil {
-			logger.Error("Failed to derive transformation URI", "error", err)
-			gohttp.Error(rsp, "Bad request", gohttp.StatusBadRequest)
-			return
-		}
-
-		body, err := derivatives_cache.Get(uri)
+		key := derivative_cache_key(config.Images.Source.URI, params.Identifier, transformation)
+		body, err := derivatives_cache.Get(key)
 
 		if err == nil {
 
-			logger.Debug("Cache hit for URI", "uri", uri)
+			logger.Debug("Derivative cache hit", "key", key)
 			cacheHit.Add(1)
 
-			source, err := iiifsource.NewMemorySourceWithKey(uri, body)
-
-			if err != nil {
-				logger.Error("Failed to create memory source", "error", err)
-				gohttp.Error(rsp, "Internal server error", gohttp.StatusInternalServerError)
-				return
-			}
-
-			image, err := driver.NewImageFromConfigWithSource(ctx, config, source, uri)
-
-			if err != nil {
-				logger.Error("Failed to create new image from memory source", "error", err)
-				gohttp.Error(rsp, "Internal server error", gohttp.StatusInternalServerError)
-				return
-			}
-
-			rsp.Header().Set("Content-Type", image.ContentType())
-			rsp.Write(image.Body())
+			rsp.Header().Set("Content-Type", content_type_for_body(params.Format, body))
+			rsp.Write(body)
 			return
 		}
 
-		logger.Info("Cache miss for URI", "uri", uri)
+		logger.Info("Derivative cache miss", "key", key)
 		cacheMiss.Add(1)
 
 		image, err := driver.NewImageFromConfigWithCache(ctx, config, images_cache, params.Identifier)
@@ -116,6 +102,12 @@ func ImageHandler(config *iiifconfig.Config, driver iiifdriver.Driver, images_ca
 
 		if err != nil {
 			logger.Error("Failed to apply transformation", "error", err)
+
+			if errors.Is(err, iiifimage.ErrInvalidTransformation) {
+				gohttp.Error(rsp, "Bad request", gohttp.StatusBadRequest)
+				return
+			}
+
 			gohttp.Error(rsp, "Internal server error", gohttp.StatusInternalServerError)
 			return
 		}
@@ -140,18 +132,64 @@ func ImageHandler(config *iiifconfig.Config, driver iiifdriver.Driver, images_ca
 			timers_mu.Unlock()
 		}(tr2)
 
-		go func(k string, im iiifimage.Image) {
+		out := image.Body()
+
+		if len(out) == 0 {
+			logger.Error("Transformed image has an empty body")
+			gohttp.Error(rsp, "Internal server error", gohttp.StatusInternalServerError)
+			return
+		}
+
+		go func(k string, b []byte) {
 			logger.Debug("Set cache for image")
-			derivatives_cache.Set(k, im.Body())
+			derivatives_cache.Set(k, b)
 			cacheSet.Add(1)
 
-		}(uri, image)
+		}(key, out)
 
 		rsp.Header().Set("Content-Type", image.ContentType())
-		rsp.Write(image.Body())
+		rsp.Write(out)
 		return
 	}
 
 	h := gohttp.HandlerFunc(fn)
 	return h, nil
+}
+
+func derivative_cache_key(source_uri, identifier string, t *iiifimage.Transformation) string {
+	fields := [...]string{source_uri, identifier, t.Region, t.Size, t.Rotation, t.Quality, t.Format}
+
+	// Length prefixes preserve field boundaries and the exact bytes of the source identifier.
+	var encoded []byte
+	for _, field := range fields {
+		encoded = binary.AppendUvarint(encoded, uint64(len(field)))
+		encoded = append(encoded, field...)
+	}
+
+	digest := sha256.Sum256(encoded)
+	return "iiif-derivative-v1-" + hex.EncodeToString(digest[:])
+}
+
+// content_type_for_body returns the MIME type for 'format' (a file extension such as "jpg"),
+// falling back to sniffing 'body' for formats that are not known.
+func content_type_for_body(format string, body []byte) string {
+
+	switch strings.ToLower(format) {
+	case "jpg", "jpeg":
+		return "image/jpeg"
+	case "png":
+		return "image/png"
+	case "gif":
+		return "image/gif"
+	case "tif", "tiff":
+		return "image/tiff"
+	case "bmp":
+		return "image/bmp"
+	case "webp":
+		return "image/webp"
+	case "heic":
+		return "image/heic"
+	default:
+		return gohttp.DetectContentType(body)
+	}
 }

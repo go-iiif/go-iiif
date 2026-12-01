@@ -1,3 +1,6 @@
+// Command iiif-process processes multiple derivatives using the IIIF API for one or more images,
+// optionally writing a report of the results. It can run from the command line, by watching a
+// directory (fsnotify) or as an AWS Lambda function.
 package main
 
 import (
