@@ -8,6 +8,7 @@ require (
 	github.com/aaronland/go-http/v5 v5.0.0
 	github.com/aaronland/go-image/v2 v2.2.2
 	github.com/aaronland/go-roster v1.0.0
+	github.com/aaronland/go-roster/v2 v2.0.0
 	github.com/aaronland/gocloud v1.3.6
 	github.com/anthonynsimon/bild v0.17.1
 	github.com/aws/aws-lambda-go v1.55.1
@@ -34,7 +35,6 @@ require (
 require (
 	github.com/RobCherry/vibrant v0.0.0-20260723002334-7fb0f2a75735 // indirect
 	github.com/aaronland/go-aws/v3 v3.7.3 // indirect
-	github.com/aaronland/go-roster/v2 v2.0.0 // indirect
 	github.com/aaronland/go-string v1.1.0 // indirect
 	github.com/akrylysov/algnhsa v1.1.0 // indirect
 	github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.7.29 // indirect
