@@ -112,9 +112,8 @@ func (im *NativeImage) Dimensions() (iiifimage.Dimensions, error) {
 }
 
 // Transform applies the IIIF region, size, rotation, quality and format parameters of 't'
-// to the image, followed by any custom transformations. If the rotation instructions cannot
-// be derived Transform returns nil without applying the remaining steps (rotation, quality,
-// format and custom transformations).
+// to the image, followed by any custom transformations. The mirror (if any) is applied
+// before the rotation. An error is returned if any set of instructions cannot be derived.
 func (im *NativeImage) Transform(t *iiifimage.Transformation) error {
 
 	if t.Region != "full" {
@@ -198,19 +197,21 @@ func (im *NativeImage) Transform(t *iiifimage.Transformation) error {
 	ri, err := t.RotationInstructions(im)
 
 	if err != nil {
-		return nil
+		return fmt.Errorf("Failed to derive rotation instructions, %w", err)
 	}
 
 	// auto-rotate checks... are they necessary in a plain-vanilla Go context?
 
-	if ri.Angle > 0.0 {
-		angle := float64(ri.Angle)
-		img := transform.Rotate(im.img, angle, nil)
+	// IIIF applies the mirror first and then the rotation.
+	if ri.Flip {
+		img := transform.FlipH(im.img)
 		im.img = img
 	}
 
-	if ri.Flip {
-		img := transform.FlipH(im.img)
+	angle := ((ri.Angle % 360) + 360) % 360
+
+	if angle != 0 {
+		img := transform.Rotate(im.img, float64(angle), nil)
 		im.img = img
 	}
 
@@ -295,7 +296,6 @@ func decodeImageBytes(body []byte) (image.Image, string, error) {
 }
 
 // encodeImage encodes 'im' in 'format', which may be a short name or a MIME type.
-// TIFF images are encoded as JPEG.
 func encodeImage(im image.Image, format string) ([]byte, error) {
 
 	ctx := context.Background()
@@ -316,7 +316,7 @@ func encodeImage(im image.Image, format string) ([]byte, error) {
 		opts := gif.Options{}
 		err = gif.Encode(wr, im, &opts)
 	case "tiff", "image/tiff":
-		err = encode.EncodeJPEG(ctx, wr, im, nil, nil)
+		err = encode.EncodeTIFF(ctx, wr, im, nil, nil)
 	case "heic", "image/heic":
 		err = encode.EncodeHEIC(ctx, wr, im, nil)
 	default:
@@ -328,7 +328,12 @@ func encodeImage(im image.Image, format string) ([]byte, error) {
 		return nil, err
 	}
 
-	wr.Flush()
+	err = wr.Flush()
+
+	if err != nil {
+		slog.Error("Failed to flush encoded image", "error", err)
+		return nil, err
+	}
 
 	return b.Bytes(), nil
 }

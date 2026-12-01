@@ -224,25 +224,15 @@ func (t *Transformation) RegionInstructions(im Image) (*RegionInstruction, error
 
 	if t.Region == "square" {
 
-		var x int
-		var y int
-
-		if width < height {
-			y = (height - width) / 2.
-			x = width
-		} else {
-			x = (width - height) / 2.
-			y = height
-		}
-
-		y = x
+		// A centered square whose side is the shorter of the two dimensions.
+		side := min(width, height)
 
 		instruction := RegionInstruction{
-			X:         x,
-			Y:         y,
-			Width:     width,
-			Height:    height,
-			SmartCrop: true,
+			X:         (width - side) / 2,
+			Y:         (height - side) / 2,
+			Width:     side,
+			Height:    side,
+			SmartCrop: false,
 		}
 
 		return &instruction, nil

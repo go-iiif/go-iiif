@@ -145,15 +145,23 @@ func ImageHandler(config *iiifconfig.Config, driver iiifdriver.Driver, images_ca
 			timers_mu.Unlock()
 		}(tr2)
 
-		go func(k string, im iiifimage.Image) {
+		out := image.Body()
+
+			if len(out) == 0 {
+				logger.Error("Transformed image has an empty body")
+				gohttp.Error(rsp, "Internal server error", gohttp.StatusInternalServerError)
+				return
+			}
+
+			go func(k string, b []byte) {
 			logger.Debug("Set cache for image")
-			derivatives_cache.Set(k, im.Body())
+			derivatives_cache.Set(k, b)
 			cacheSet.Add(1)
 
-		}(uri, image)
+		}(uri, out)
 
 		rsp.Header().Set("Content-Type", image.ContentType())
-		rsp.Write(image.Body())
+		rsp.Write(out)
 		return
 	}
 

@@ -75,8 +75,8 @@ func InfoHandler(config *iiifconfig.Config, driver iiifdriver.Driver, images_cac
 			services := make([]iiifservice.Service, count_services)
 
 			mu := new(sync.RWMutex)
-			done_ch := make(chan bool)
-			err_ch := make(chan error)
+			done_ch := make(chan bool, count_services)
+			err_ch := make(chan error, count_services)
 
 			for idx, service_name := range config.Profile.Services.Enable {
 

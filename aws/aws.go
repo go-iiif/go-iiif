@@ -172,18 +172,27 @@ func (event *Event) mapSQSEventRecords(sqsEvent *aws_events.SQSEvent) error {
 // the corresponding eventType. 'data' is assumed to contain at least one record.
 func (event *Event) getEventType(data []byte) eventType {
 	temp := make(map[string]any)
-	json.Unmarshal(data, &temp)
+
+	err := json.Unmarshal(data, &temp)
+	
+	if  err != nil {
+		return unknownEventType
+	}
 
 	recordsList, _ := temp["Records"].([]any)
+
+	if len(recordsList) == 0 {
+		return unknownEventType
+	}
+
 	record, _ := recordsList[0].(map[string]any)
 
 	var eventSource string
 
-	if es, ok := record["EventSource"]; ok {
-		eventSource = es.(string)
-
-	} else if es, ok := record["eventSource"]; ok {
-		eventSource = es.(string)
+	if es, ok := record["EventSource"].(string); ok {
+		eventSource = es
+	} else if es, ok := record["eventSource"].(string); ok {
+		eventSource = es
 	}
 
 	switch eventSource {

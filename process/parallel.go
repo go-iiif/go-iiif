@@ -62,8 +62,6 @@ func ParallelProcessURIWithInstructionSet(ctx context.Context, cfg *iiifconfig.C
 		results["origin_fingerprint"] = fingerprint
 		mu.Unlock()
 
-		ctx := context.Background()
-
 		for _, service_name := range cfg.Profile.Services.Enable {
 
 			service_uri := fmt.Sprintf("%s://", service_name)
@@ -165,8 +163,6 @@ func ParallelProcessURIWithInstructionSet(ctx context.Context, cfg *iiifconfig.C
 			remaining -= 1
 		case err := <-err_ch:
 			slog.Error(err.Error())
-		default:
-			//
 		}
 	}
 

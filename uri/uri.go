@@ -3,6 +3,7 @@ package uri
 import (
 	"context"
 	"net/url"
+	"strings"
 
 	"github.com/aaronland/go-roster/v2"
 )
@@ -36,7 +37,13 @@ func RegisterURI(ctx context.Context, scheme string, fn URIInitializeFunc) error
 }
 
 // NewURI returns a new URI for 'uri', using the initialization function registered for its scheme.
+// A 'uri' with no scheme is treated as a path and resolved as a "file" URI.
 func NewURI(ctx context.Context, uri string) (URI, error) {
+
+	if !strings.Contains(uri, "://") {
+		uri = "file:///" + strings.TrimLeft(uri, "/")
+	}
+
 	return registry.New(ctx, uri)
 }
 

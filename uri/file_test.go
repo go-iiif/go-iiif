@@ -2,7 +2,6 @@ package uri
 
 import (
 	"context"
-	"fmt"
 	"testing"
 )
 
@@ -32,7 +31,7 @@ func TestFileURI(t *testing.T) {
 		}
 
 		if target != expected {
-			fmt.Printf("Unexpected target for '%s': target is: '%s' expected: '%s'\n", str_uri, target, expected)
+			t.Errorf("Unexpected target for '%s': target is: '%s' expected: '%s'", str_uri, target, expected)
 		}
 	}
 
