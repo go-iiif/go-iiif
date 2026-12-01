@@ -5,7 +5,6 @@ package service
 
 import (
 	"context"
-	"encoding/json/v2"
 	"fmt"
 
 	"github.com/aaronland/go-colours"
@@ -39,55 +38,6 @@ type PaletteService struct {
 	PaletteLabel string `json:"label"`
 	// Palette is the list of colours, each with its closest palette matches appended.
 	Palette []colours.Colour `json:"palette,omitempty"`
-}
-
-// palette_colour is the JSON representation of a colours.Colour. The colours package
-// types embed an interface, which encoding/json/v2 refuses to marshal.
-type palette_colour struct {
-	Name      string           `json:"name,omitempty"`
-	Hex       string           `json:"hex"`
-	Reference string           `json:"reference,omitempty"`
-	Closest   []palette_colour `json:"closest,omitempty"`
-}
-
-func new_palette_colour(c colours.Colour) palette_colour {
-
-	pc := palette_colour{
-		Name:      c.Name(),
-		Hex:       c.Hex(),
-		Reference: c.Reference(),
-	}
-
-	// CommonColour doesn't implement Closest(); calling it would hit its nil embedded Colour.
-	if cc, ok := c.(*colours.CommonColour); ok {
-
-		for _, cl := range cc.CommonClosest {
-			pc.Closest = append(pc.Closest, new_palette_colour(cl))
-		}
-	}
-
-	return pc
-}
-
-// MarshalJSON returns the JSON representation of the service.
-func (s *PaletteService) MarshalJSON() ([]byte, error) {
-
-	out := struct {
-		Context string           `json:"@context"`
-		Profile string           `json:"profile"`
-		Label   string           `json:"label"`
-		Palette []palette_colour `json:"palette,omitempty"`
-	}{
-		Context: s.PaletteContext,
-		Profile: s.PaletteProfile,
-		Label:   s.PaletteLabel,
-	}
-
-	for _, c := range s.Palette {
-		out.Palette = append(out.Palette, new_palette_colour(c))
-	}
-
-	return json.Marshal(out)
 }
 
 // Context returns the JSON-LD context of the service.
