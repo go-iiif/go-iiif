@@ -16,9 +16,11 @@ import (
 )
 
 // ParallelProcessURIWithInstructionSet processes 'u' with 'pr' according to each instruction in
-// 'instruction_set' concurrently. It also fingerprints the origin image and runs the services
-// enabled in cfg.Profile.Services. The returned map contains the origin, origin_uri,
-// origin_fingerprint, service results, and the "uris" and "dimensions" of each derivative by label.
+// 'instruction_set' concurrently. It also fingerprints the origin image (origin_fingerprint is the
+// hex-encoded SHA-1 of its body) and runs the services enabled in cfg.Profile.Services.Enable,
+// keyed by service name. The returned map contains origin, origin_uri, origin_fingerprint, the
+// service results, and the "uris" and "dimensions" ([width, height]) of each derivative by label.
+// For "idsecret" URIs each derivative is written to a rewrite URI derived from the label and format.
 // Failures of individual tasks are logged rather than returned, so the error is always nil.
 func ParallelProcessURIWithInstructionSet(ctx context.Context, cfg *iiifconfig.Config, driver iiifdriver.Driver, pr Processor, instruction_set IIIFInstructionSet, u iiifuri.URI) (map[string]any, error) {
 

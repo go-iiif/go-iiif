@@ -26,6 +26,7 @@ import (
 // decoding. It is nil if the cache could not be created.
 var golang_image_cache *ristretto.Cache[string, image.Image]
 
+// init creates golang_image_cache, logging an error and leaving it nil on failure.
 func init() {
 
 	cache, err := ristretto.NewCache(&ristretto.Config[string, image.Image]{

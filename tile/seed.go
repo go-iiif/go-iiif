@@ -269,7 +269,7 @@ func (ts *TileSeed) SeedTiles(ctx context.Context, src_id string, alt_id string,
 }
 
 // TileSizes returns the transformations needed to cut the image 'im' into tiles at the scale
-// factor 'sf'. It returns an error if the scale factor is larger than the image can use.
+// factor 'sf'. It returns an error if tiles at that scale factor would each cover the whole image.
 func (ts *TileSeed) TileSizes(im iiifimage.Image, sf int) ([]*iiifimage.Transformation, error) {
 
 	logger := slog.Default()

@@ -112,8 +112,9 @@ func (im *NativeImage) Dimensions() (iiifimage.Dimensions, error) {
 }
 
 // Transform applies the IIIF region, size, rotation, quality and format parameters of 't'
-// to the image, followed by any custom transformations. Errors deriving the rotation
-// instructions are not reported.
+// to the image, followed by any custom transformations. If the rotation instructions cannot
+// be derived Transform returns nil without applying the remaining steps (rotation, quality,
+// format and custom transformations).
 func (im *NativeImage) Transform(t *iiifimage.Transformation) error {
 
 	if t.Region != "full" {

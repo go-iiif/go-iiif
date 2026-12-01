@@ -9,16 +9,12 @@ import (
 	"github.com/aaronland/go-roster/v2"
 )
 
-// In principle this could also be done with a sync.OnceFunc call but that will
-// require that everyone uses Go 1.21 (whose package import changes broke everything)
-// which is literally days old as I write this. So maybe a few releases after 1.21.
-//
-// Also, _not_ using a sync.OnceFunc means we can call RegisterSchemes multiple times
-// if and when multiple gomail-sender instances register themselves.
-
 // register_mu guards register_map, which records the schemes already registered by the
-// Register*CacheSchemes functions so that they can safely be called more than once.
+// Register*CacheSchemes functions so that they can safely be called more than once
+// (a sync.OnceFunc is deliberately not used for this).
 var register_mu = new(sync.RWMutex)
+
+// register_map is the set of schemes already registered by the Register*CacheSchemes functions.
 var register_map = map[string]bool{}
 
 // Cache is the interface implemented by cache providers. Keys are provider-specific

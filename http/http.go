@@ -29,6 +29,7 @@ var transforms_timer int64
 // timers_mu guards updates to the transformation timing metrics.
 var timers_mu *sync.Mutex
 
+// sanitize_opts are the options used to sanitize IIIF path parameters.
 var sanitize_opts = sanitize.DefaultOptions()
 
 // IIIFParameters holds the components of an IIIF Image API request URI,
@@ -38,7 +39,7 @@ type IIIFParameters struct {
 	Identifier string
 	// Region is the region parameter (for example "full", "square" or "x,y,w,h").
 	Region string
-	// Size is the size parameter (for example "max", "w," or "pct:n").
+	// Size is the size parameter (for example "full", "w," or "pct:n").
 	Size string
 	// Rotation is the rotation parameter, optionally prefixed with "!" to mirror.
 	Rotation string

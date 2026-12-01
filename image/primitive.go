@@ -25,7 +25,7 @@ type PrimitiveOptions struct {
 	Iterations int
 	// Size is the size in pixels of the longest side of the working image; if 0 the longest side of the source image is used.
 	Size int
-	// Animated, if true, produces an animated GIF with one frame per step instead of a single still image.
+	// Animated, if true, produces an animated GIF built from the frames recorded while adding shapes instead of a single still image.
 	Animated bool
 }
 

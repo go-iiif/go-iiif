@@ -56,7 +56,8 @@ func NewURITemplateSource(ctx context.Context, uri string) (Source, error) {
 	return &us, nil
 }
 
-// String returns the source's URI field.
+// String returns the source's URI field, which NewURITemplateSource does not populate,
+// so the result is currently an empty string.
 func (us *URITemplateSource) String() string {
 	return us.uri
 }

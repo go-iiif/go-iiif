@@ -38,8 +38,9 @@ func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 }
 
 // RunWithOptions starts an HTTP server at opts.ServerURI which serves IIIF image information
-// ("/{identifier}/info.json"), image requests ("/{identifier}/{region}/{size}/{rotation}/{quality}.{format}")
-// and expvar data ("/debug/vars"). If opts.Example is true an example viewer is served at "/".
+// ("/{identifier}/info.json"), image requests ("/{identifier}/{region}/{size}/{rotation}/{quality}.{format}",
+// matched as a single "{quality_dot_format}" path segment) and expvar data ("/debug/vars"). If opts.Example
+// is true an example viewer is served at "/".
 // It blocks until the server stops listening.
 func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 

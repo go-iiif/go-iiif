@@ -34,6 +34,7 @@ func init() {
 
 // PhotoRsp is the response of the flickr.photos.getSizes API method.
 type PhotoRsp struct {
+	// Sizes lists the sizes of the photo.
 	Sizes PhotoSizes `json:"sizes"`
 }
 
@@ -47,15 +48,19 @@ type PhotoSizes struct {
 
 // PhotoSize describes a single size (identified by Label) of a Flickr photo.
 type PhotoSize struct {
+	// Label is the size label, for example "Original" or "Large 1600".
 	Label string `json:"label"`
 	// it turns out these get returned as both strings and ints and
 	// that makes Go sad but we don't really care either way so...
 	// (20160920/thisisaaronland)
 	// Width  int    `json:"width"`
 	// Height int    `json:"height"`
+	// Source is the URL of the image file of this size.
 	Source string `json:"source"`
-	Url    string `json:"url"`
-	Media  string `json:"media"`
+	// Url is the URL of the Flickr photo page for this size.
+	Url string `json:"url"`
+	// Media is the media type, for example "photo" or "video".
+	Media string `json:"media"`
 }
 
 // NewFlickrSource returns a new Source for Flickr. The "client-uri" query parameter of 'uri'

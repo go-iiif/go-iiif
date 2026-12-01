@@ -17,6 +17,8 @@ import (
 	"github.com/tidwall/gjson"
 )
 
+// report_html is the HTML template used by GenerateProcessReportHTML.
+//
 //go:embed report.html
 var report_html string
 

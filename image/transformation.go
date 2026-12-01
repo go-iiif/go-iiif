@@ -134,7 +134,7 @@ func NewTransformation(compliance iiifcompliance.Compliance, region string, size
 	return &t, nil
 }
 
-// Tranform is a placeholder that does nothing and always returns nil.
+// Tranform (sic) is a placeholder that does nothing and always returns nil.
 func (t *Transformation) Tranform(im Image) error {
 	return nil
 }

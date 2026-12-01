@@ -72,7 +72,7 @@ func RegisterBlobCacheSchemes(ctx context.Context) error {
 }
 
 // NewBlobCache returns a new BlobCache for the GoCloud bucket identified by 'uri'. If 'uri' has an
-// "acl" query parameter and an "s3" scheme, that canned ACL is applied to objects written by Set.
+// "acl" query parameter and a scheme starting with "s3", that canned ACL is applied to objects written by Set.
 func NewBlobCache(ctx context.Context, uri string) (Cache, error) {
 
 	b, err := bucket.OpenBucket(ctx, uri)
@@ -153,7 +153,7 @@ func (bc *BlobCache) Set(uri string, body []byte) error {
 
 	var wr_opts *blob.WriterOptions
 
-	// see notes above in NewBlobCacheFromURI
+	// see notes above in NewBlobCache
 
 	logger := slog.Default()
 	logger = logger.With("bucket uri", bc.bucket_uri)

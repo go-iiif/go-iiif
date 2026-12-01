@@ -37,16 +37,22 @@ type Event struct {
 // eventType identifies the delivery mechanism of an incoming event.
 type eventType int
 
+// Event source types, as determined by getEventType.
 const (
+	// unknownEventType is returned for an unrecognized event source.
 	unknownEventType eventType = iota
+	// s3EventType is an S3 event delivered directly ("aws:s3").
 	s3EventType
+	// snsEventType is an S3 event wrapped in an SNS notification ("aws:sns").
 	snsEventType
+	// sqsEventType is an S3 event wrapped in an SQS message ("aws:sqs").
 	sqsEventType
 )
 
 // UnmarshalJSON decodes 'data' as an S3, SNS or SQS event, as determined by the EventSource of its
 // first record, and populates event.Records. SNS messages and SQS bodies are themselves decoded as S3 events.
-// Data with an unrecognized event source is ignored and no error is returned.
+// Data with an unrecognized event source is ignored and no error is returned. An error is returned
+// if the data, SNS message or SQS body cannot be decoded.
 func (event *Event) UnmarshalJSON(data []byte) error {
 	var err error
 
@@ -162,7 +168,8 @@ func (event *Event) mapSQSEventRecords(sqsEvent *aws_events.SQSEvent) error {
 	return nil
 }
 
-// getEventType inspects the EventSource (or eventSource) of the first record in 'data'.
+// getEventType inspects the EventSource (or eventSource) of the first record in 'data' and returns
+// the corresponding eventType. 'data' is assumed to contain at least one record.
 func (event *Event) getEventType(data []byte) eventType {
 	temp := make(map[string]any)
 	json.Unmarshal(data, &temp)

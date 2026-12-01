@@ -18,11 +18,16 @@ type IIIFInstructionSet map[Label]IIIFInstructions
 
 // IIIFInstructions holds the IIIF Image API parameters for a single transformation.
 type IIIFInstructions struct {
-	Region   string `json:"region"`
-	Size     string `json:"size"`
+	// Region is the IIIF region parameter, for example "full" or "x,y,w,h".
+	Region string `json:"region"`
+	// Size is the IIIF size parameter, for example "full" or "w,".
+	Size string `json:"size"`
+	// Rotation is the IIIF rotation parameter, for example "0".
 	Rotation string `json:"rotation"`
-	Quality  string `json:"quality"`
-	Format   string `json:"format"`
+	// Quality is the IIIF quality parameter, for example "default".
+	Quality string `json:"quality"`
+	// Format is the IIIF format parameter, for example "jpg".
+	Format string `json:"format"`
 }
 
 // ReadInstructionsFromBucket reads and decodes the instruction set stored in the file 'fname' in 'bucket'.
@@ -91,7 +96,7 @@ func ReadInstructionsBytes(body []byte) (IIIFInstructionSet, error) {
 }
 
 // LoadInstructions reads the instruction set stored at 'key' in the bucket identified by 'bucket_uri'.
-// If 'bucket_uri' is the defaults URI then the embedded default instructions.json is used instead.
+// If 'bucket_uri' is the defaults URI then 'key' is ignored and the embedded default instructions.json is used instead.
 func LoadInstructions(ctx context.Context, bucket_uri string, key string) (IIIFInstructionSet, error) {
 
 	if bucket_uri == iiifdefaults.URI {

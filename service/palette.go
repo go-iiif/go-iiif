@@ -15,21 +15,29 @@ import (
 	iiifimage "github.com/go-iiif/go-iiif/v8/image"
 )
 
+// init registers the "palette" service scheme.
 func init() {
 	MustRegisterService(context.Background(), "palette", initPaletteService)
 }
 
+// initPaletteService is the ServiceInitializationFunc for the "palette" scheme.
+// initPaletteService is the ServiceInitializationFunc registered for the "palette" scheme.
 func initPaletteService(ctx context.Context, cfg *iiifconfig.Config, im iiifimage.Image) (Service, error) {
 	return NewPaletteService(cfg.PaletteServiceConfig, im)
 }
 
 // PaletteService is a Service that exposes the dominant colours of an image.
 type PaletteService struct {
-	Service        `json:",omitempty"`
-	PaletteContext string           `json:"@context"`
-	PaletteProfile string           `json:"profile"`
-	PaletteLabel   string           `json:"label"`
-	Palette        []colours.Colour `json:"palette,omitempty"`
+	// Service is the embedded Service interface; it is omitted from JSON output.
+	Service `json:",omitempty"`
+	// PaletteContext is the JSON-LD "@context" of the service.
+	PaletteContext string `json:"@context"`
+	// PaletteProfile is the profile URI of the service.
+	PaletteProfile string `json:"profile"`
+	// PaletteLabel is the label of the service.
+	PaletteLabel string `json:"label"`
+	// Palette is the list of colours, each with its closest palette matches appended.
+	Palette []colours.Colour `json:"palette,omitempty"`
 }
 
 // Context returns the JSON-LD context of the service.

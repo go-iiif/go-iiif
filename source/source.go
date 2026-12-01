@@ -13,11 +13,14 @@ import (
 // require that everyone uses Go 1.21 (whose package import changes broke everything)
 // which is literally days old as I write this. So maybe a few releases after 1.21.
 //
-// Also, _not_ using a sync.OnceFunc means we can call RegisterSchemes multiple times
+// Also, _not_ using a sync.OnceFunc means we can call the blob scheme registration multiple times
 // if and when multiple gomail-sender instances register themselves.
 
-// register_mu guards register_map, which tracks the blob schemes already registered.
+// register_mu guards register_map, which tracks the blob schemes already registered
+// so that they are not registered twice.
 var register_mu = new(sync.RWMutex)
+
+// register_map records the blob URI schemes that have been registered; see register_mu.
 var register_map = map[string]bool{}
 
 // Source is an interface representing a primary image source.

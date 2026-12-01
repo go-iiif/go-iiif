@@ -47,6 +47,8 @@ func NewService(ctx context.Context, uri string, cfg *iiifconfig.Config, im iiif
 	return init_func(ctx, cfg, im)
 }
 
+// MustRegisterService is like RegisterService but panics if the registration fails.
+// MustRegisterService is like RegisterService but panics if the initializer can not be registered.
 func MustRegisterService(ctx context.Context, scheme string, init_func ServiceInitializationFunc) {
 
 	err := RegisterService(ctx, scheme, init_func)

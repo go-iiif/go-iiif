@@ -1,8 +1,5 @@
 package cache
 
-// This is nearly indistinguishable from cache/memory.go and maybe they should
-// be reconciled but not today...
-
 import (
 	"context"
 	"fmt"

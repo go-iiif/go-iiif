@@ -20,41 +20,41 @@ const IMAGE_V2_CONTEXT string = "http://iiif.io/api/image/2/context.json"
 
 // Size provides a struct for describing scaled (or resized) derivatives of an image.
 type Size struct {
-	// The height in pixels of each derivative.
+	// Height is the height in pixels of each derivative.
 	Height int `json:"height"`
-	// The width in pixels of each derivative.
+	// Width is the width in pixels of each derivative.
 	Width int `json:"width"`
 }
 
 // Tile provides a struct for describing tiled representations of an image.
 type Tile struct {
-	// The height in pixels of each tile.
+	// Height is the height in pixels of each tile.
 	Height int `json:"height"`
-	// The width in pixels of each tile.
+	// Width is the width in pixels of each tile.
 	Width int `json:"width"`
-	// The list of scale factors applied to the source image to produce tiles.
+	// ScaleFactors is the list of scale factors applied to the source image to produce tiles.
 	ScaleFactors []int `json:"scaleFactors"`
 }
 
 // Info provides a struct representing a IIIF Image API "info.json" record.
 type Info struct {
-	// The height in pixels of the image being described.
+	// Height is the height in pixels of the image being described.
 	Height int `json:"height"`
-	// The width in pixels of the image being described.
+	// Width is the width in pixels of the image being described.
 	Width int `json:"width"`
-	// The IIIF API context for the image being described.
+	// Context is the IIIF API context for the image being described.
 	Context string `json:"@context"`
-	// The ID (URI) of the image being described.
+	// Id is the ID (URI) of the image being described.
 	Id string `json:"@id"`
-	// The IIIF API protocol used to describe this image.
+	// Protocol is the IIIF API protocol used to describe this image.
 	Protocol string `json:"protocol"`
-	// The IIIF profile (level) used to describe this image.
+	// Profile is the IIIF profile URI followed by the level (compliance) details for this image.
 	Profile []any `json:"profile"`
-	// Zero or more `Tile` entries describing zoomable tiles for this image.
+	// Tiles is zero or more `Tile` entries describing zoomable tiles for this image.
 	Tiles []*Tile `json:"tiles,omitempty"`
-	// Zero or more `Size` entries describing derivative sizes for this image.
+	// Sizes is zero or more `Size` entries describing derivative sizes for this image.
 	Sizes []*Size `json:"sizes,omitempty"`
-	// Zero or more `iiifservice.Service` entries describing additional or non-standard representations of this image.
+	// Services is zero or more `iiifservice.Service` entries describing additional or non-standard representations of this image.
 	Services []iiifservice.Service `json:"service,omitempty"`
 }
 
@@ -89,7 +89,7 @@ func New(iiif_context string, l iiiflevel.Level, im iiifimage.Image) (*Info, err
 	return i, nil
 }
 
-// MarshalJSON writes the JSON encoding of i, followed by a newline, to wr.
+// MarshalJSON writes the JSON encoding of i to wr.
 // Note that, unlike json.Marshaler, it writes to wr rather than returning bytes.
 func (i *Info) MarshalJSON(wr io.Writer) error {
 	return json.MarshalWrite(wr, i)
