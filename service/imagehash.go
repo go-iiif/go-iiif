@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	_ "log"
 
 	"github.com/corona10/goimagehash"
 	iiifconfig "github.com/go-iiif/go-iiif/v8/config"
@@ -10,13 +9,7 @@ import (
 )
 
 func init() {
-
-	ctx := context.Background()
-	err := RegisterService(ctx, "imagehash", initImageHashService)
-
-	if err != nil {
-		panic(err)
-	}
+	MustRegisterService(context.Background(), "imagehash", initImageHashService)
 }
 
 func initImageHashService(ctx context.Context, cfg *iiifconfig.Config, im iiifimage.Image) (Service, error) {

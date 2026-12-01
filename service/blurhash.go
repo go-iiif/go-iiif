@@ -11,13 +11,7 @@ import (
 )
 
 func init() {
-
-	ctx := context.Background()
-	err := RegisterService(ctx, "blurhash", initBlurHashService)
-
-	if err != nil {
-		panic(err)
-	}
+	MustRegisterService(context.Background(), "blurhash", initBlurHashService)
 }
 
 func initBlurHashService(ctx context.Context, cfg *iiifconfig.Config, im iiifimage.Image) (Service, error) {

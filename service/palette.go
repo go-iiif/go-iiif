@@ -16,13 +16,7 @@ import (
 )
 
 func init() {
-
-	ctx := context.Background()
-	err := RegisterService(ctx, "palette", initPaletteService)
-
-	if err != nil {
-		panic(err)
-	}
+	MustRegisterService(context.Background(), "palette", initPaletteService)
 }
 
 func initPaletteService(ctx context.Context, cfg *iiifconfig.Config, im iiifimage.Image) (Service, error) {

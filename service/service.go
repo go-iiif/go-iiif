@@ -7,15 +7,17 @@ package service
 
 import (
 	"context"
-	"net/url"
+	"fmt"
 
-	"github.com/aaronland/go-roster"
+	"github.com/aaronland/go-roster/v2"
 	iiifconfig "github.com/go-iiif/go-iiif/v8/config"
 	iiifimage "github.com/go-iiif/go-iiif/v8/image"
 )
 
-// service_roster maps URI schemes to ServiceInitializationFunc functions.
-var service_roster roster.Roster
+// registry maps URI schemes to ServiceInitializationFunc functions. Because a ServiceInitializationFunc
+// needs a config and image (and so can't be a roster.Factory), the registry's factories simply return
+// the registered ServiceInitializationFunc, which NewService then invokes.
+var registry = roster.NewRegistry[ServiceInitializationFunc]()
 
 // ServiceInitializationFunc is a function that creates a new Service for the image 'im'.
 type ServiceInitializationFunc func(ctx context.Context, config *iiifconfig.Config, im iiifimage.Image) (Service, error)
@@ -36,55 +38,34 @@ type Service interface {
 // scheme of 'uri'.
 func NewService(ctx context.Context, uri string, cfg *iiifconfig.Config, im iiifimage.Image) (Service, error) {
 
-	err := ensureServiceRoster()
+	init_func, err := registry.New(ctx, uri)
 
 	if err != nil {
 		return nil, err
 	}
 
-	parsed, err := url.Parse(uri)
-
-	if err != nil {
-		return nil, err
-	}
-
-	scheme := parsed.Scheme
-
-	i, err := service_roster.Driver(ctx, scheme)
-
-	if err != nil {
-		return nil, err
-	}
-
-	init_func := i.(ServiceInitializationFunc)
 	return init_func(ctx, cfg, im)
+}
+
+func MustRegisterService(ctx context.Context, scheme string, init_func ServiceInitializationFunc) {
+
+	err := RegisterService(ctx, scheme, init_func)
+
+	if err != nil {
+		panic(err)
+	}
 }
 
 // RegisterService registers 'init_func' as the initializer for services with the URI scheme 'scheme'.
 func RegisterService(ctx context.Context, scheme string, init_func ServiceInitializationFunc) error {
 
-	err := ensureServiceRoster()
-
-	if err != nil {
-		return err
+	if init_func == nil {
+		return fmt.Errorf("Nothing to register for scheme '%s'", scheme)
 	}
 
-	return service_roster.Register(ctx, scheme, init_func)
-}
-
-// ensureServiceRoster lazily creates service_roster.
-func ensureServiceRoster() error {
-
-	if service_roster == nil {
-
-		r, err := roster.NewDefaultRoster()
-
-		if err != nil {
-			return err
-		}
-
-		service_roster = r
+	factory := func(ctx context.Context, uri string) (ServiceInitializationFunc, error) {
+		return init_func, nil
 	}
 
-	return nil
+	return registry.Register(ctx, scheme, factory)
 }
