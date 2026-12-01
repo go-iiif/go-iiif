@@ -13,29 +13,42 @@ import (
 	"github.com/whosonfirst/go-sanitize"
 )
 
+// Expvar counters for derivative cache hits, misses and writes.
 var cacheHit *expvar.Int
 var cacheMiss *expvar.Int
 var cacheSet *expvar.Int
 
+// Expvar metrics for the number of transformations and their average duration in milliseconds.
 var transformsCount *expvar.Int
 var transformsAvgTime *expvar.Float
 
+// Running totals (count and cumulative milliseconds) used to compute transformsAvgTime.
 var transforms_counter int64
 var transforms_timer int64
 
+// timers_mu guards updates to the transformation timing metrics.
 var timers_mu *sync.Mutex
 
 var sanitize_opts = sanitize.DefaultOptions()
 
+// IIIFParameters holds the components of an IIIF Image API request URI,
+// {identifier}/{region}/{size}/{rotation}/{quality}.{format}.
 type IIIFParameters struct {
+	// Identifier is the identifier of the source image.
 	Identifier string
-	Region     string
-	Size       string
-	Rotation   string
-	Quality    string
-	Format     string
+	// Region is the region parameter (for example "full", "square" or "x,y,w,h").
+	Region string
+	// Size is the size parameter (for example "max", "w," or "pct:n").
+	Size string
+	// Rotation is the rotation parameter, optionally prefixed with "!" to mirror.
+	Rotation string
+	// Quality is the quality parameter (for example "default", "color", "gray" or "bitonal").
+	Quality string
+	// Format is the output format extension without the leading dot (for example "jpg").
+	Format string
 }
 
+// init registers the expvar metrics and initializes the timing state.
 func init() {
 
 	cacheHit = expvar.NewInt("CacheHit")
@@ -51,6 +64,8 @@ func init() {
 	timers_mu = new(sync.Mutex)
 }
 
+// LoggerWithRequest returns a logger annotated with the method, path and remote address of req.
+// If logger is nil, slog.Default is used.
 func LoggerWithRequest(req *gohttp.Request, logger *slog.Logger) *slog.Logger {
 
 	if logger == nil {
@@ -65,6 +80,8 @@ func LoggerWithRequest(req *gohttp.Request, logger *slog.Logger) *slog.Logger {
 	return logger
 }
 
+// EndpointFromRequest returns the scheme and host ("http://host" or "https://host", depending
+// on whether the request used TLS) of req.
 func EndpointFromRequest(req *gohttp.Request) string {
 
 	scheme := "http"
@@ -77,6 +94,9 @@ func EndpointFromRequest(req *gohttp.Request) string {
 	return endpoint
 }
 
+// GetIIIFParameter returns the sanitized and URL-unescaped value of the named path
+// wildcard in req. It returns an error if sanitizing or unescaping fails, or if the
+// value contains "../".
 func GetIIIFParameter(req *gohttp.Request, key string) (string, error) {
 
 	raw := req.PathValue(key)
@@ -103,6 +123,9 @@ func GetIIIFParameter(req *gohttp.Request, key string) (string, error) {
 	return value, nil
 }
 
+// GetIIIFParameters derives the IIIF Image API parameters from the path wildcards of req
+// ("identifier", "region", "size", "rotation" and "quality_dot_format"). The last is split
+// on its file extension into quality and format.
 func GetIIIFParameters(req *gohttp.Request) (*IIIFParameters, error) {
 
 	id, err := GetIIIFParameter(req, "identifier")

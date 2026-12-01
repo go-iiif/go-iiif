@@ -1,4 +1,5 @@
-// package cache provides functions for saving IIIF files to supported locations, including disk, memory, blob, and Amazon S3.
+// Package cache provides a Cache interface and implementations for storing IIIF files in supported
+// locations, including memory, GoCloud blob buckets (for example on disk or Amazon S3), and a null cache.
 package cache
 
 import (
@@ -19,10 +20,13 @@ import (
 // Also, _not_ using a sync.OnceFunc means we can call RegisterSchemes multiple times
 // if and when multiple gomail-sender instances register themselves.
 
+// register_mu guards register_map, which records the schemes already registered by the
+// Register*CacheSchemes functions so that they can safely be called more than once.
 var register_mu = new(sync.RWMutex)
 var register_map = map[string]bool{}
 
-// A Cache is a representation of a cache provider.
+// Cache is the interface implemented by cache providers. Keys are provider-specific
+// strings, typically relative paths or URIs.
 type Cache interface {
 	// Exists returns a boolean value indicating whether a key exists in the cache.
 	Exists(string) bool
@@ -36,10 +40,12 @@ type Cache interface {
 	Close() error
 }
 
+// cache_roster maps URI schemes to CacheInitializationFunc functions. It is created lazily
+// by ensureCacheRoster.
 var cache_roster roster.Roster
 
-// CacheInitializationFunc is a function defined by individual cache package and used to create
-// an instance of that cache
+// CacheInitializationFunc is a function defined by individual cache implementations and used to create
+// an instance of that cache from a URI.
 type CacheInitializationFunc func(context.Context, string) (Cache, error)
 
 // RegisterCache registers 'scheme' as a key pointing to 'init_func' in an internal lookup table
@@ -55,6 +61,7 @@ func RegisterCache(ctx context.Context, scheme string, init_func CacheInitializa
 	return cache_roster.Register(ctx, scheme, init_func)
 }
 
+// ensureCacheRoster creates the default cache roster if it does not already exist.
 func ensureCacheRoster() error {
 
 	if cache_roster == nil {
@@ -95,7 +102,8 @@ func NewCache(ctx context.Context, uri string) (Cache, error) {
 	return init_func(ctx, uri)
 }
 
-// CacheSchemes returns the list of schemes that have been registered.
+// CacheSchemes returns the sorted list of registered schemes, each formatted with a trailing "://"
+// (for example "memory://").
 func CacheSchemes() []string {
 
 	ctx := context.Background()

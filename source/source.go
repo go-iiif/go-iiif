@@ -1,3 +1,5 @@
+// Package source defines the Source interface for reading primary image bytes
+// and a registry of implementations (blob, flickr, memory and RFC 6570 URI template).
 package source
 
 import (
@@ -14,6 +16,7 @@ import (
 // Also, _not_ using a sync.OnceFunc means we can call RegisterSchemes multiple times
 // if and when multiple gomail-sender instances register themselves.
 
+// register_mu guards register_map, which tracks the blob schemes already registered.
 var register_mu = new(sync.RWMutex)
 var register_map = map[string]bool{}
 
@@ -25,10 +28,13 @@ type Source interface {
 	Close() error
 }
 
+// registry holds the Source implementations registered by URI scheme.
 var registry = roster.NewRegistry[Source]()
 
+// SourceInitializationFunc is a function that creates a new Source from a URI.
 type SourceInitializationFunc = roster.Factory[Source]
 
+// MustRegisterSource registers 'fn' as the initializer for 'scheme' and panics on error.
 func MustRegisterSource(ctx context.Context, scheme string, fn SourceInitializationFunc) {
 
 	err := RegisterSource(ctx, scheme, fn)
@@ -38,14 +44,17 @@ func MustRegisterSource(ctx context.Context, scheme string, fn SourceInitializat
 	}
 }
 
+// RegisterSource registers 'fn' as the initializer for 'scheme'.
 func RegisterSource(ctx context.Context, scheme string, fn SourceInitializationFunc) error {
 	return registry.Register(ctx, scheme, fn)
 }
 
+// NewSource returns a new Source using the initializer registered for the scheme of 'uri'.
 func NewSource(ctx context.Context, uri string) (Source, error) {
 	return registry.New(ctx, uri)
 }
 
+// Schemes returns the list of schemes registered with RegisterSource.
 func Schemes() []string {
 	return registry.Schemes(context.Background())
 }

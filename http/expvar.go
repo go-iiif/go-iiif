@@ -1,3 +1,4 @@
+// Package http provides net/http handlers and helpers for serving IIIF Image API requests.
 package http
 
 import (
@@ -8,6 +9,9 @@ import (
 	"strings"
 )
 
+// ExpvarHandler returns a handler that writes all published expvar variables as a JSON object.
+// Requests are only served if the remote address is 127.0.0.1 or matches host; all others
+// receive a 403 Forbidden response.
 func ExpvarHandler(host string) (gohttp.HandlerFunc, error) {
 
 	fn := func(rsp gohttp.ResponseWriter, req *gohttp.Request) {

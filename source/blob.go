@@ -8,6 +8,7 @@ import (
 	"gocloud.dev/blob"
 )
 
+// BlobSource implements Source for files stored in a gocloud.dev/blob bucket.
 type BlobSource struct {
 	Source
 	bucket     *blob.Bucket
@@ -23,6 +24,8 @@ func init() {
 	}
 }
 
+// RegisterBlobSourceSchemes registers NewBlobSource for every bucket scheme known to the
+// default gocloud.dev blob URL mux that has not already been registered.
 func RegisterBlobSourceSchemes(ctx context.Context) error {
 
 	register_mu.Lock()
@@ -46,6 +49,7 @@ func RegisterBlobSourceSchemes(ctx context.Context) error {
 	return nil
 }
 
+// NewBlobSource returns a new Source reading from the bucket identified by 'uri'.
 func NewBlobSource(ctx context.Context, uri string) (Source, error) {
 
 	b, err := bucket.OpenBucket(ctx, uri)
@@ -62,16 +66,19 @@ func NewBlobSource(ctx context.Context, uri string) (Source, error) {
 	return bs, nil
 }
 
+// String returns the URI the bucket was opened with.
 func (bs *BlobSource) String() string {
 	return bs.bucket_uri
 }
 
+// Read returns the contents of the blob whose key is 'uri'.
 func (bs *BlobSource) Read(uri string) ([]byte, error) {
 
 	ctx := context.Background()
 	return bs.bucket.ReadAll(ctx, uri)
 }
 
+// Close closes the underlying bucket.
 func (bs *BlobSource) Close() error {
 	return bs.bucket.Close()
 }

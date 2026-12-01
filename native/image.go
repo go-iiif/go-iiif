@@ -24,6 +24,7 @@ import (
 	"github.com/muesli/smartcrop/nfnt"
 )
 
+// NativeImage is an iiifimage.Image backed by a Go image.Image.
 type NativeImage struct {
 	iiifimage.Image
 	config    *iiifconfig.Config
@@ -35,19 +36,23 @@ type NativeImage struct {
 	model     colour.Model
 }
 
+// NativeDimensions is an iiifimage.Dimensions derived from image bounds.
 type NativeDimensions struct {
 	iiifimage.Dimensions
 	bounds image.Rectangle
 }
 
+// Height returns the maximum Y coordinate of the image bounds.
 func (d *NativeDimensions) Height() int {
 	return d.bounds.Max.Y
 }
 
+// Width returns the maximum X coordinate of the image bounds.
 func (d *NativeDimensions) Width() int {
 	return d.bounds.Max.X
 }
 
+// Update replaces the image data and format with those decoded from 'body'.
 func (im *NativeImage) Update(body []byte) error {
 
 	img, img_fmt, err := decodeImageBytes(body)
@@ -62,34 +67,41 @@ func (im *NativeImage) Update(body []byte) error {
 	return nil
 }
 
+// Body returns the image encoded in its current format, or nil if encoding fails.
 func (im *NativeImage) Body() []byte {
 	body, _ := encodeImage(im.img, im.format)
 	return body
 }
 
+// Format returns the format (as reported by the decoder) of the image.
 func (im *NativeImage) Format() string {
 
 	return im.format
 }
 
+// ColourModel returns the colour model derived when the image was created.
 func (im *NativeImage) ColourModel() colour.Model {
 
 	return im.model
 }
 
+// ContentType returns the same value as Format.
 func (im *NativeImage) ContentType() string {
 	return im.Format()
 }
 
+// Identifier returns the identifier of the image.
 func (im *NativeImage) Identifier() string {
 	return im.id
 }
 
+// Rename sets the identifier of the image to 'id'.
 func (im *NativeImage) Rename(id string) error {
 	im.id = id
 	return nil
 }
 
+// Dimensions returns the dimensions of the image.
 func (im *NativeImage) Dimensions() (iiifimage.Dimensions, error) {
 
 	dims := &NativeDimensions{
@@ -99,6 +111,9 @@ func (im *NativeImage) Dimensions() (iiifimage.Dimensions, error) {
 	return dims, nil
 }
 
+// Transform applies the IIIF region, size, rotation, quality and format parameters of 't'
+// to the image, followed by any custom transformations. Errors deriving the rotation
+// instructions are not reported.
 func (im *NativeImage) Transform(t *iiifimage.Transformation) error {
 
 	if t.Region != "full" {
@@ -257,6 +272,7 @@ func (im *NativeImage) Transform(t *iiifimage.Transformation) error {
 	return nil
 }
 
+// decodeImageBytes decodes 'body' without applying EXIF rotation and returns the image and its format.
 func decodeImageBytes(body []byte) (image.Image, string, error) {
 
 	ctx := context.Background()
@@ -277,6 +293,8 @@ func decodeImageBytes(body []byte) (image.Image, string, error) {
 	return im, content_type, nil
 }
 
+// encodeImage encodes 'im' in 'format', which may be a short name or a MIME type.
+// TIFF images are encoded as JPEG.
 func encodeImage(im image.Image, format string) ([]byte, error) {
 
 	ctx := context.Background()

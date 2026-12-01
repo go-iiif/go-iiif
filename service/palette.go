@@ -29,6 +29,7 @@ func initPaletteService(ctx context.Context, cfg *iiifconfig.Config, im iiifimag
 	return NewPaletteService(cfg.PaletteServiceConfig, im)
 }
 
+// PaletteService is a Service that exposes the dominant colours of an image.
 type PaletteService struct {
 	Service        `json:",omitempty"`
 	PaletteContext string           `json:"@context"`
@@ -37,22 +38,28 @@ type PaletteService struct {
 	Palette        []colours.Colour `json:"palette,omitempty"`
 }
 
+// Context returns the JSON-LD context of the service.
 func (s *PaletteService) Context() string {
 	return s.PaletteContext
 }
 
+// Profile returns the profile of the service.
 func (s *PaletteService) Profile() string {
 	return s.PaletteProfile
 }
 
+// Label returns the label of the service.
 func (s *PaletteService) Label() string {
 	return s.PaletteLabel
 }
 
+// Value returns the list of colours.
 func (s *PaletteService) Value() any {
 	return s.Palette
 }
 
+// NewPaletteService returns a Service containing the colours extruded from 'image' using the
+// extruders in 'cfg'. Each colour is matched against every configured palette using the configured grid.
 func NewPaletteService(cfg iiifconfig.PaletteServiceConfig, image iiifimage.Image) (Service, error) {
 
 	ctx := context.Background()

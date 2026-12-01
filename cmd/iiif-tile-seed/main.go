@@ -1,3 +1,5 @@
+// Command iiif-tile-seed generates IIIF Level-0 image tiles for one or more images
+// and writes them to the derivatives cache.
 package main
 
 import (

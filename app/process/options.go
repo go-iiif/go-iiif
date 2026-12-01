@@ -12,19 +12,33 @@ import (
 	"github.com/sfomuseum/go-flags/flagset"
 )
 
+// RunOptions defines the options for processing images.
 type RunOptions struct {
-	Config          *iiifconfig.Config             `json:"config"`
-	Instructions    iiifprocess.IIIFInstructionSet `json:"instructions"`
-	Mode            string                         `json:"mode"`
-	Paths           []string                       `json:"paths"`
-	Report          bool                           `json:"report"`
-	ReportBucketURI string                         `json:"report_bucket_uri"`
-	ReportTemplate  string                         `json:"report_template"`
-	ReportHTML      bool                           `json:"report_html"`
-	URIFunc         iiifuri.URIInitializeFunc      `json:",omitempty"`
-	Verbose         bool                           `json:"verbose"`
+	// Config is the go-iiif config.
+	Config *iiifconfig.Config `json:"config"`
+	// Instructions is the set of processing instructions to apply to each URI.
+	Instructions iiifprocess.IIIFInstructionSet `json:"instructions"`
+	// Mode is how images are processed: "cli", "fsnotify" or "lambda".
+	Mode string `json:"mode"`
+	// Paths are the URIs to process (in "cli" mode).
+	Paths []string `json:"paths"`
+	// Report enables writing a JSON process report for each URI.
+	Report bool `json:"report"`
+	// ReportBucketURI is the Go Cloud bucket URI reports are written to. If empty reports are written alongside derivatives.
+	ReportBucketURI string `json:"report_bucket_uri"`
+	// ReportTemplate is the URI template used to derive report filenames.
+	ReportTemplate string `json:"report_template"`
+	// ReportHTML enables writing an HTML page listing the images in each report. It implies Report.
+	ReportHTML bool `json:"report_html"`
+	// URIFunc is the function used to turn a string into an iiifuri.URI.
+	URIFunc iiifuri.URIInitializeFunc `json:",omitempty"`
+	// Verbose enables verbose (debug) logging.
+	Verbose bool `json:"verbose"`
 }
 
+// RunOptionsFromFlagSet parses fs, assigns unset flags from "IIIF"-prefixed environment variables,
+// loads the config and instructions files, applies the -config-images-source-uri and
+// -config-derivatives-cache-uri overrides, if present, and uses the remaining arguments as Paths.
 func RunOptionsFromFlagSet(ctx context.Context, fs *flag.FlagSet) (*RunOptions, error) {
 
 	flagset.Parse(fs)

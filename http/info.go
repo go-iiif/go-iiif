@@ -14,6 +14,9 @@ import (
 	iiifservice "github.com/go-iiif/go-iiif/v8/service"
 )
 
+// InfoHandler returns a handler that serves IIIF Image API v2 image information (info.json)
+// responses as JSON, including any services enabled in the configuration.
+// Source images are loaded using images_cache.
 func InfoHandler(config *iiifconfig.Config, driver iiifdriver.Driver, images_cache iiifcache.Cache) (gohttp.HandlerFunc, error) {
 
 	fn := func(rsp gohttp.ResponseWriter, req *gohttp.Request) {

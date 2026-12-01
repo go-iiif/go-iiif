@@ -4,6 +4,7 @@ import (
 	"github.com/koyachi/go-atkinson"
 )
 
+// DitherImage replaces the body of im with a version dithered using the Atkinson algorithm.
 func DitherImage(im Image) error {
 
 	goimg, err := IIIFImageToGolangImage(im)

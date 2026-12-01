@@ -1,3 +1,4 @@
+// Command iiif-server exposes the IIIF Image API via an HTTP endpoint.
 package main
 
 import (

@@ -1,6 +1,10 @@
+// Command iiif-transform applies a IIIF Image API transformation (region, size, rotation,
+// quality and format) to one or more images and writes the results to the derivatives cache.
 package main
 
-// ./bin/iiif-transform -config config.json -quality dither -size ,300 /usr/local/cooperhewitt/iiif/images/184512_5f7f47e5b3c66207_x.jpg /vagrant/test2.jpg
+// Example usage (flag names are those defined in app/transform):
+//
+// ./bin/iiif-transform -quality dither -size ,300 image.jpg
 
 import (
 	"context"

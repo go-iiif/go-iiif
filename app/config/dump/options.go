@@ -10,11 +10,17 @@ import (
 	"github.com/sfomuseum/go-flags/flagset"
 )
 
+// RunOptions defines the options for dumping a go-iiif config file.
 type RunOptions struct {
-	Config  *iiifconfig.Config `json:"config"`
-	Verbose bool               `json:"verbose"`
+	// Config is the go-iiif config whose compliance will be reported.
+	Config *iiifconfig.Config `json:"config"`
+	// Verbose enables verbose (debug) logging.
+	Verbose bool `json:"verbose"`
 }
 
+// RunOptionsFromFlagSet parses fs, assigns unset flags from "IIIF"-prefixed environment variables,
+// loads the config identified by the -config-source and -config-name flags and applies the
+// -config-images-source-uri and -config-derivatives-cache-uri overrides, if present.
 func RunOptionsFromFlagSet(ctx context.Context, fs *flag.FlagSet) (*RunOptions, error) {
 
 	flagset.Parse(fs)

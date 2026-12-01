@@ -8,6 +8,7 @@ import (
 	"github.com/sfomuseum/go-flags/flagset"
 )
 
+// Values assigned by the flags defined in DefaultFlagSet.
 var config_source string
 var config_name string
 
@@ -18,6 +19,7 @@ var server_uri string
 var example bool
 var verbose bool
 
+// DefaultFlagSet returns the flag set used by the iiif-server tool.
 func DefaultFlagSet() *flag.FlagSet {
 
 	fs := flagset.NewFlagSet("server")

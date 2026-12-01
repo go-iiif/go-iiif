@@ -10,7 +10,10 @@ import (
 
 // see this? it's a Image not a (Go) image.Image
 
-// Apply non-standard transformations to a go-iiif/image.Image instance.
+// ApplyCustomTransformations applies non-standard transformations to a go-iiif/image.Image instance.
+// These are expressed as extensions to the IIIF quality parameter, which is split on ";":
+// "dither", "crisp" or "crisp:radius,amount,median", and "primitive:mode,iterations,alpha".
+// Primitive iterations are limited to 40 and alpha to 255. Unrecognized values are ignored.
 func ApplyCustomTransformations(t *Transformation, im Image) error {
 
 	// None of what follows is part of the IIIF spec so it's not clear

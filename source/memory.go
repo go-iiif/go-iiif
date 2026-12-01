@@ -8,13 +8,17 @@ import (
 	"github.com/dgraph-io/ristretto/v2"
 )
 
+// memory_cache is the process-wide cache backing all MemorySource instances. It is created lazily.
 var memory_cache *ristretto.Cache[string, []byte]
 
+// MemorySource implements Source for image data held in an in-process cache.
 type MemorySource struct {
 	Source
 	key string
 }
 
+// NewMemorySource stores 'body' in the in-memory cache, keyed by its SHA-256 checksum,
+// and returns a Source for it.
 func NewMemorySource(body []byte) (Source, error) {
 
 	sum := sha256.Sum256(body)
@@ -23,6 +27,8 @@ func NewMemorySource(body []byte) (Source, error) {
 	return NewMemorySourceWithKey(key, body)
 }
 
+// NewMemorySourceWithKey stores 'body' in the in-memory cache under 'key' and returns a Source
+// for it, creating the shared cache if necessary.
 func NewMemorySourceWithKey(key string, body []byte) (Source, error) {
 
 	if memory_cache == nil {
@@ -50,10 +56,12 @@ func NewMemorySourceWithKey(key string, body []byte) (Source, error) {
 	return bs, nil
 }
 
+// String returns a memory:// URI containing the cache key.
 func (bs *MemorySource) String() string {
 	return fmt.Sprintf("memory://%s", bs.key)
 }
 
+// Read returns the cached bytes stored under 'key', or an error if there are none.
 func (bs *MemorySource) Read(key string) ([]byte, error) {
 
 	v, exists := memory_cache.Get(key)
@@ -65,6 +73,7 @@ func (bs *MemorySource) Read(key string) ([]byte, error) {
 	return v, nil
 }
 
+// Close is a no-op; cached data is left in place.
 func (bs *MemorySource) Close() error {
 	return nil
 }

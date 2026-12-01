@@ -13,6 +13,11 @@ import (
 	iiifsource "github.com/go-iiif/go-iiif/v8/source"
 )
 
+// ImageHandler returns a handler that serves IIIF Image API image requests.
+// It validates the requested transformation against the configured compliance level and
+// serves the result from derivatives_cache if present. Otherwise the source image is
+// loaded using images_cache, transformed, cached in derivatives_cache and returned.
+// Invalid requests yield 400, unknown images 404 and other failures 500.
 func ImageHandler(config *iiifconfig.Config, driver iiifdriver.Driver, images_cache iiifcache.Cache, derivatives_cache iiifcache.Cache) (gohttp.HandlerFunc, error) {
 
 	fn := func(rsp gohttp.ResponseWriter, req *gohttp.Request) {

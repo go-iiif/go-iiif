@@ -1,3 +1,6 @@
+// Package image defines the Image abstraction used by go-iiif and implements IIIF Image API
+// transformations (region, size, rotation, quality and format) along with additional
+// custom image processing functions.
 package image
 
 import (
@@ -19,6 +22,8 @@ import (
 	"github.com/dgraph-io/ristretto/v2"
 )
 
+// golang_image_cache holds decoded images, keyed by image identifier, to avoid repeated
+// decoding. It is nil if the cache could not be created.
 var golang_image_cache *ristretto.Cache[string, image.Image]
 
 func init() {
@@ -37,24 +42,39 @@ func init() {
 	golang_image_cache = cache
 }
 
+// Image is the interface implemented by images that can be served and transformed.
 type Image interface {
+	// Identifier returns the identifier of the image.
 	Identifier() string
+	// Rename changes the identifier of the image.
 	Rename(string) error
-	Transform(*Transformation) error // http://iiif.io/api/image/2.1/#order-of-implementation
+	// Transform applies a Transformation to the image, following the IIIF order of
+	// implementation (http://iiif.io/api/image/2.1/#order-of-implementation).
+	Transform(*Transformation) error
+	// Update replaces the body of the image.
 	Update([]byte) error
+	// Body returns the encoded image bytes.
 	Body() []byte
+	// Format returns the format of the image (for example "jpg").
 	Format() string
+	// ContentType returns the MIME type of the image.
 	ContentType() string
+	// Dimensions returns the height and width of the image.
 	Dimensions() (Dimensions, error)
+	// ColourModel returns the colour model of the image.
 	ColourModel() colour.Model
 }
 
+// Dimensions describes the size of an image in pixels.
 type Dimensions interface {
+	// Height returns the height in pixels.
 	Height() int
+	// Width returns the width in pixels.
 	Width() int
 }
 
-// Convert a go-iiif/image.Image instance to a Go language image.Image instance.
+// IIIFImageToGolangImage converts a go-iiif/image.Image instance to a Go language image.Image instance.
+// Decoded images are cached for two minutes, keyed by the image identifier.
 func IIIFImageToGolangImage(im Image) (image.Image, error) {
 
 	logger := slog.Default()
@@ -100,7 +120,8 @@ func IIIFImageToGolangImage(im Image) (image.Image, error) {
 	return goimg, nil
 }
 
-// Assign a Go language image.Image instance to a go-iiif/image.Image instance.
+// GolangImageToIIIFImage encodes a Go language image.Image instance using the content type
+// of im and assigns the result to the body of im.
 func GolangImageToIIIFImage(goimg image.Image, im Image) error {
 
 	body, err := GolangImageToBytes(goimg, im.ContentType())
@@ -112,7 +133,9 @@ func GolangImageToIIIFImage(goimg image.Image, im Image) error {
 	return im.Update(body)
 }
 
-// Encode a Go language image.Image instance to a byte array.
+// GolangImageToBytes encodes a Go language image.Image instance to a byte array. The
+// content_type may be a format name or MIME type for JPEG, PNG, TIFF, BMP, HEIC or GIF;
+// any other value results in an error.
 func GolangImageToBytes(goimg image.Image, content_type string) ([]byte, error) {
 
 	ctx := context.Background()
@@ -143,6 +166,8 @@ func GolangImageToBytes(goimg image.Image, content_type string) ([]byte, error) 
 	return wr.Bytes(), nil
 }
 
+// ApplyColourModel converts im to the colour model (Display P3 or Adobe RGB). Unknown and sRGB
+// models leave im unchanged, and other models are left unchanged with a logged warning.
 func ApplyColourModel(im image.Image, model colour.Model) image.Image {
 
 	switch model {

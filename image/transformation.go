@@ -15,39 +15,67 @@ import (
 	iiifcompliance "github.com/go-iiif/go-iiif/v8/compliance"
 )
 
+// RegionInstruction describes the area of the source image to extract.
 type RegionInstruction struct {
-	X         int
-	Y         int
-	Height    int
-	Width     int
+	// X is the horizontal offset in pixels of the region.
+	X int
+	// Y is the vertical offset in pixels of the region.
+	Y int
+	// Height is the height in pixels of the region.
+	Height int
+	// Width is the width in pixels of the region.
+	Width int
+	// SmartCrop is true if the offset should be determined by the image implementation
+	// (for the "square" region or when x or y is -1).
 	SmartCrop bool
 }
 
+// SizeInstruction describes the dimensions to scale an image to.
 type SizeInstruction struct {
+	// Height is the target height in pixels.
 	Height int
-	Width  int
-	Force  bool
+	// Width is the target width in pixels.
+	Width int
+	// Force is true if the image should be scaled to exactly Width and Height without preserving aspect ratio.
+	Force bool
 }
 
+// RotationInstruction describes how to rotate and mirror an image.
 type RotationInstruction struct {
-	Flip         bool
-	Angle        int64
+	// Flip is true if the image should be mirrored (rotation prefixed with "!") before rotating.
+	Flip bool
+	// Angle is the clockwise rotation in degrees.
+	Angle int64
+	// NoAutoRotate is true if the rotation was "-1", meaning no EXIF-based automatic rotation should be applied.
 	NoAutoRotate bool // see notes in image/vips.go for why we need to do this (20180607/thisisaaronland)
 }
 
+// FormatInstruction describes the output format of an image.
 type FormatInstruction struct {
+	// Format is the name of the matching format feature (for example "jpg").
 	Format string
 }
 
+// Transformation is a validated set of IIIF Image API request parameters (region, size,
+// rotation, quality and format) to apply to an image.
 type Transformation struct {
 	compliance iiifcompliance.Compliance
-	Region     string
-	Size       string
-	Rotation   string
-	Quality    string
-	Format     string
+	// Region is the IIIF region parameter.
+	Region string
+	// Size is the IIIF size parameter.
+	Size string
+	// Rotation is the IIIF rotation parameter.
+	Rotation string
+	// Quality is the IIIF quality parameter. A value of "default" is replaced with the
+	// default quality of the compliance level by NewTransformation.
+	Quality string
+	// Format is the requested output format.
+	Format string
 }
 
+// NewTransformation returns a new Transformation after validating each parameter against
+// compliance. It returns the validation error for the first invalid parameter, and replaces a
+// quality of "default" with compliance.DefaultQuality.
 func NewTransformation(compliance iiifcompliance.Compliance, region string, size string, rotation string, quality string, format string) (*Transformation, error) {
 
 	var ok bool
@@ -106,10 +134,13 @@ func NewTransformation(compliance iiifcompliance.Compliance, region string, size
 	return &t, nil
 }
 
+// Tranform is a placeholder that does nothing and always returns nil.
 func (t *Transformation) Tranform(im Image) error {
 	return nil
 }
 
+// ToURI returns the image request path for the transformation applied to the image id, in the
+// form id/region/size/rotation/quality.format. Each component is URL-parsed and re-encoded.
 func (t *Transformation) ToURI(id string) (string, error) {
 
 	nodes := []string{
@@ -139,6 +170,10 @@ func (t *Transformation) ToURI(id string) (string, error) {
 	return uri, nil
 }
 
+// HasTransformation returns true if the region is not "full", the size is not "full",
+// the rotation is not "0" or the quality is not "default". Because NewTransformation replaces
+// a quality of "default" with the level's default quality, this is generally true for
+// transformations created that way.
 func (t *Transformation) HasTransformation() bool {
 
 	if t.Region != "full" {
@@ -160,6 +195,9 @@ func (t *Transformation) HasTransformation() bool {
 	return false
 }
 
+// RegionInstructions resolves the region parameter against the dimensions of im. It supports
+// "full", "square", "x,y,w,h" in pixels (clamped to the image width and height) and
+// "pct:x,y,w,h" in percentages. Any other value results in an error.
 func (t *Transformation) RegionInstructions(im Image) (*RegionInstruction, error) {
 
 	dims, err := im.Dimensions()
@@ -339,6 +377,8 @@ func (t *Transformation) RegionInstructions(im Image) (*RegionInstruction, error
 
 }
 
+// SizeInstructions resolves the size parameter against the dimensions of the region of im
+// to be extracted (the whole image if the region is "full"). See SizeInstructionsWithDimensions.
 func (t *Transformation) SizeInstructions(im Image) (*SizeInstruction, error) {
 
 	var width int
@@ -370,6 +410,11 @@ func (t *Transformation) SizeInstructions(im Image) (*SizeInstruction, error) {
 	return t.SizeInstructionsWithDimensions(im, width, height)
 }
 
+// SizeInstructionsWithDimensions resolves the size parameter given the width and height in
+// pixels of the image or region being scaled. It supports "full", "w," and ",h" (aspect ratio
+// preserved), "w,h" (exact, so Force is true), "!w,h" (best fit within w by h) and "pct:n".
+// Note that "pct:n" is applied to the dimensions of im rather than to width and height.
+// Any other value results in an error.
 func (t *Transformation) SizeInstructionsWithDimensions(im Image, width int, height int) (*SizeInstruction, error) {
 
 	sizeError := "IIIF 2.1 `size` argument is not recognized: %#v"
@@ -492,6 +537,9 @@ func (t *Transformation) SizeInstructionsWithDimensions(im Image, width int, hei
 
 }
 
+// RotationInstructions parses the rotation parameter: a number of degrees clockwise,
+// optionally prefixed with "!" to mirror the image. A value of -1 (a go-iiif extension)
+// sets NoAutoRotate and an angle of 0. Any non-numeric value results in an error.
 func (t *Transformation) RotationInstructions(im Image) (*RotationInstruction, error) {
 
 	rotationError := "IIIF 2.1 `rotation` argument is not recognized: %#v"
@@ -521,6 +569,8 @@ func (t *Transformation) RotationInstructions(im Image) (*RotationInstruction, e
 	return &instruction, nil
 }
 
+// FormatInstructions returns the name of the first format feature in the compliance spec
+// whose match expression matches the format parameter, or an error if none does.
 func (t *Transformation) FormatInstructions(im Image) (*FormatInstruction, error) {
 
 	fmt := ""

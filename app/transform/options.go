@@ -10,18 +10,31 @@ import (
 	"github.com/sfomuseum/go-flags/flagset"
 )
 
+// RunOptions defines the options for transforming images.
 type RunOptions struct {
-	Config   *iiifconfig.Config `json:"config"`
-	Mode     string             `json:"mode"`
-	Region   string             `json:"region"`
-	Size     string             `json:"size"`
-	Rotation string             `json:"rotation"`
-	Quality  string             `json:"quality"`
-	Format   string             `json:"format"`
-	Paths    []string           `json:"paths"`
-	Verbose  bool               `json:"verbose"`
+	// Config is the go-iiif config.
+	Config *iiifconfig.Config `json:"config"`
+	// Mode is how images are transformed: "cli" or "lambda".
+	Mode string `json:"mode"`
+	// Region is the IIIF region parameter.
+	Region string `json:"region"`
+	// Size is the IIIF size parameter.
+	Size string `json:"size"`
+	// Rotation is the IIIF rotation parameter.
+	Rotation string `json:"rotation"`
+	// Quality is the IIIF quality parameter.
+	Quality string `json:"quality"`
+	// Format is the IIIF format parameter.
+	Format string `json:"format"`
+	// Paths are the URIs of the images to transform (in "cli" mode).
+	Paths []string `json:"paths"`
+	// Verbose enables verbose (debug) logging.
+	Verbose bool `json:"verbose"`
 }
 
+// RunOptionsFromFlagSet parses fs, assigns unset flags from "IIIF"-prefixed environment variables,
+// loads the config, applies the -config-images-source-uri and -config-derivatives-cache-uri overrides,
+// if present, and uses the remaining arguments as Paths.
 func RunOptionsFromFlagSet(ctx context.Context, fs *flag.FlagSet) (*RunOptions, error) {
 
 	flagset.Parse(fs)

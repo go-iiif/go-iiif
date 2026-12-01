@@ -1,3 +1,5 @@
+// Package server implements the application behind the iiif-server tool, which exposes
+// the IIIF Image API via an HTTP endpoint.
 package server
 
 import (
@@ -16,12 +18,14 @@ import (
 	iiifsource "github.com/go-iiif/go-iiif/v8/source"
 )
 
+// Run parses the default flag set (see DefaultFlagSet) and starts the IIIF server.
 func Run(ctx context.Context) error {
 
 	fs := DefaultFlagSet()
 	return RunWithFlagSet(ctx, fs)
 }
 
+// RunWithFlagSet derives RunOptions from fs and starts the IIIF server.
 func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 
 	opts, err := RunOptionsFromFlagSet(ctx, fs)
@@ -33,6 +37,10 @@ func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet) error {
 	return RunWithOptions(ctx, opts)
 }
 
+// RunWithOptions starts an HTTP server at opts.ServerURI which serves IIIF image information
+// ("/{identifier}/info.json"), image requests ("/{identifier}/{region}/{size}/{rotation}/{quality}.{format}")
+// and expvar data ("/debug/vars"). If opts.Example is true an example viewer is served at "/".
+// It blocks until the server stops listening.
 func RunWithOptions(ctx context.Context, opts *RunOptions) error {
 
 	if opts.Verbose {

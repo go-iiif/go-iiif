@@ -10,6 +10,8 @@ import (
 	"github.com/jtacoma/uritemplates"
 )
 
+// URITemplateSource implements Source by fetching images over HTTP from URLs
+// built by expanding an RFC 6570 URI template.
 type URITemplateSource struct {
 	Source
 	template *uritemplates.UriTemplate
@@ -26,6 +28,8 @@ func init() {
 	}
 }
 
+// NewURITemplateSource returns a new Source using the RFC 6570 template given by the
+// "template" query parameter of 'uri'. The template is expanded with a single "id" variable.
 func NewURITemplateSource(ctx context.Context, uri string) (Source, error) {
 
 	u, err := url.Parse(uri)
@@ -52,10 +56,12 @@ func NewURITemplateSource(ctx context.Context, uri string) (Source, error) {
 	return &us, nil
 }
 
+// String returns the source's URI field.
 func (us *URITemplateSource) String() string {
 	return us.uri
 }
 
+// Read expands the URI template with 'id' and returns the body of the HTTP GET response for the result.
 func (us *URITemplateSource) Read(id string) ([]byte, error) {
 
 	values := make(map[string]any)
@@ -85,6 +91,7 @@ func (us *URITemplateSource) Read(id string) ([]byte, error) {
 	return body, nil
 }
 
+// Close is a no-op.
 func (us *URITemplateSource) Close() error {
 	return nil
 }

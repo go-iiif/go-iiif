@@ -14,6 +14,10 @@ import (
 	iiiflevel "github.com/go-iiif/go-iiif/v8/level"
 )
 
+// TransformURIWithInstructions applies the instructions 'i' to the image identified by the origin of 'u'.
+// The image is read through 'source_cache' and the result is written to 'dest_cache' at the target of 'u'
+// (or, unless 'u' has the "rewrite" scheme, at a target derived from the transformation). It returns
+// a file URI for the derivative and the transformed image.
 func TransformURIWithInstructions(ctx context.Context, u iiifuri.URI, i IIIFInstructions, config *iiifconfig.Config, driver iiifdriver.Driver, source_cache iiifcache.Cache, dest_cache iiifcache.Cache) (iiifuri.URI, iiifimage.Image, error) {
 
 	origin := u.Origin()

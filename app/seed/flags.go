@@ -10,6 +10,7 @@ import (
 	"github.com/sfomuseum/go-flags/flagset"
 )
 
+// Values assigned by the flags defined in DefaultFlagSet.
 var config_source string
 var config_name string
 
@@ -28,6 +29,7 @@ var generate_html bool
 
 var verbose bool
 
+// DefaultFlagSet returns the flag set used by the iiif-tile-seed tool.
 func DefaultFlagSet() *flag.FlagSet {
 
 	fs := flagset.NewFlagSet("seed")

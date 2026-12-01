@@ -23,6 +23,7 @@ func initImageHashService(ctx context.Context, cfg *iiifconfig.Config, im iiifim
 	return NewImageHashService(cfg.ImageHashServiceConfig, im)
 }
 
+// ImageHashService is a Service that exposes the perceptual (average and difference) hashes of an image.
 type ImageHashService struct {
 	Service          `json:",omitempty"`
 	ImageHashContext string `json:"@context"`
@@ -32,18 +33,22 @@ type ImageHashService struct {
 	ImageHashDiff    string `json:"difference,omitempty"`
 }
 
+// Context returns the JSON-LD context of the service.
 func (s *ImageHashService) Context() string {
 	return s.ImageHashContext
 }
 
+// Profile returns the profile of the service.
 func (s *ImageHashService) Profile() string {
 	return s.ImageHashProfile
 }
 
+// Label returns the label of the service.
 func (s *ImageHashService) Label() string {
 	return s.ImageHashLabel
 }
 
+// Value returns a map with "average" and "difference" hash strings.
 func (s *ImageHashService) Value() any {
 	return map[string]string{
 		"average":    s.ImageHashAvg,
@@ -51,6 +56,7 @@ func (s *ImageHashService) Value() any {
 	}
 }
 
+// NewImageHashService returns a Service containing the average and difference hashes of 'image'.
 func NewImageHashService(cfg iiifconfig.ImageHashServiceConfig, image iiifimage.Image) (Service, error) {
 
 	im, err := iiifimage.IIIFImageToGolangImage(image)

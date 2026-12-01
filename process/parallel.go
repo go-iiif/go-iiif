@@ -15,13 +15,17 @@ import (
 	iiifservice "github.com/go-iiif/go-iiif/v8/service"
 )
 
-// ParallelProcessURIWithInstructionSet processes 'u' according to each instruction in 'instruction_set' in concurrent processes
+// ParallelProcessURIWithInstructionSet processes 'u' with 'pr' according to each instruction in
+// 'instruction_set' concurrently. It also fingerprints the origin image and runs the services
+// enabled in cfg.Profile.Services. The returned map contains the origin, origin_uri,
+// origin_fingerprint, service results, and the "uris" and "dimensions" of each derivative by label.
+// Failures of individual tasks are logged rather than returned, so the error is always nil.
 func ParallelProcessURIWithInstructionSet(ctx context.Context, cfg *iiifconfig.Config, driver iiifdriver.Driver, pr Processor, instruction_set IIIFInstructionSet, u iiifuri.URI) (map[string]any, error) {
 
 	done_ch := make(chan bool)
 	err_ch := make(chan error)
 
-	remaining := len(instruction_set) + 1 // + 1 because we fetch the palette for the source image
+	remaining := len(instruction_set) + 1 // + 1 for the task that fingerprints the source image and runs its services
 
 	results := make(map[string]any)
 	results["origin"] = u.Origin()
