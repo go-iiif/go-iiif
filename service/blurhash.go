@@ -24,7 +24,7 @@ func initBlurHashService(ctx context.Context, cfg *iiifconfig.Config, im iiifima
 // BlurHashService is a Service that exposes the BlurHash of an image.
 type BlurHashService struct {
 	// Service is the embedded Service interface; it is omitted from JSON output.
-	Service `json:",omitempty"`
+	Service `json:"-"`
 	// BlurHashContext is the JSON-LD "@context" of the service.
 	BlurHashContext string `json:"@context"`
 	// BlurHashProfile is the profile URI of the service.

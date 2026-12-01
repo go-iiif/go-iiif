@@ -131,15 +131,35 @@ func (dr *NativeDriver) NewImageFromConfigWithCache(ctx context.Context, config 
 
 	} else {
 
-		image, err = dr.NewImageFromConfig(ctx, config, id)
+		src, err := iiifsource.NewSource(ctx, config.Images.Source.URI)
+
+		if err != nil {
+			return nil, fmt.Errorf("Failed to create source for '%s', %w", id, err)
+		}
+
+		body, err := src.Read(id)
+
+		if err != nil {
+			return nil, fmt.Errorf("Failed to read body for '%s', %w", id, err)
+		}
+
+		mem_src, err := iiifsource.NewMemorySourceWithKey(id, body)
+
+		if err != nil {
+			return nil, fmt.Errorf("Failed to derive memory source for '%s', %w", id, err)
+		}
+
+		image, err = dr.NewImageFromConfigWithSource(ctx, config, mem_src, id)
 
 		if err != nil {
 			return nil, fmt.Errorf("Failed to derive image from config for '%s', %w", id, err)
 		}
 
+		// Cache the original bytes rather than re-encoding the decoded image, which is
+		// slow, lossy, and races with any transformation applied to it.
 		go func() {
 			slog.Debug("Cache image source", "id", id)
-			cache.Set(id, image.Body())
+			cache.Set(id, body)
 		}()
 	}
 

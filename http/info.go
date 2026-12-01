@@ -1,6 +1,7 @@
 package http
 
 import (
+	"bytes"
 	"fmt"
 	gohttp "net/http"
 	"sync"
@@ -122,16 +123,20 @@ func InfoHandler(config *iiifconfig.Config, driver iiifdriver.Driver, images_cac
 			logger.Debug("Time to load services", "count", count_services, "time", time.Since(ts1))
 		}
 
-		rsp.Header().Set("Content-Type", "application/json")
-		rsp.Header().Set("Access-Control-Allow-Origin", "*")
+		// Marshal to a buffer first so that a failure can still produce a 500.
+		var buf bytes.Buffer
 
-		err = info.MarshalJSON(rsp)
+		err = info.MarshalJSON(&buf)
 
 		if err != nil {
 			logger.Error("Failed to marshal info", "error", err)
 			gohttp.Error(rsp, "Internal server error", gohttp.StatusInternalServerError)
 			return
 		}
+
+		rsp.Header().Set("Content-Type", "application/json")
+		rsp.Header().Set("Access-Control-Allow-Origin", "*")
+		rsp.Write(buf.Bytes())
 	}
 
 	h := gohttp.HandlerFunc(fn)

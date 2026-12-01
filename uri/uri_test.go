@@ -92,3 +92,32 @@ func TestNewURIErrors(t *testing.T) {
 		}
 	}
 }
+
+func FuzzNewURI(f *testing.F) {
+
+	for _, tc := range new_uri_resolution_tests {
+		f.Add(tc.uri)
+	}
+
+	for _, seed := range []string{"", "/", "://", "file://", "file:///../../etc/passwd", "idsecret:///a?id=", "rewrite:///a?target=", "%", "\x00"} {
+		f.Add(seed)
+	}
+
+	f.Fuzz(func(t *testing.T, str_uri string) {
+
+		u, err := NewURI(context.Background(), str_uri)
+
+		if err != nil {
+			return
+		}
+
+		if u.Scheme() == "" {
+			t.Fatalf("URI for %q has an empty scheme", str_uri)
+		}
+
+		// Exercise the remaining methods; they must not panic.
+		_ = u.String()
+		_ = u.Origin()
+		_, _ = u.Target(&url.Values{})
+	})
+}

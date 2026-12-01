@@ -22,7 +22,7 @@ func initImageHashService(ctx context.Context, cfg *iiifconfig.Config, im iiifim
 // ImageHashService is a Service that exposes the perceptual (average and difference) hashes of an image.
 type ImageHashService struct {
 	// Service is the embedded Service interface; it is omitted from JSON output.
-	Service `json:",omitempty"`
+	Service `json:"-"`
 	// ImageHashContext is the JSON-LD "@context" of the service.
 	ImageHashContext string `json:"@context"`
 	// ImageHashProfile is the profile URI of the service.

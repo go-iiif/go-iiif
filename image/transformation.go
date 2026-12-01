@@ -317,12 +317,13 @@ func (t *Transformation) RegionInstructions(im Image) (*RegionInstruction, error
 
 		*/
 
-		if instruction.X+instruction.Width > width {
-			instruction.Width = width - instruction.X
+		// An offset of -1 means "smart crop", so measure from 0 in that case.
+		if max(instruction.X, 0)+instruction.Width > width {
+			instruction.Width = width - max(instruction.X, 0)
 		}
 
-		if instruction.Y+instruction.Height > height {
-			instruction.Height = height - instruction.Y
+		if max(instruction.Y, 0)+instruction.Height > height {
+			instruction.Height = height - max(instruction.Y, 0)
 		}
 
 		return &instruction, nil
@@ -379,6 +380,12 @@ func (t *Transformation) RegionInstructions(im Image) (*RegionInstruction, error
 		h := int(math.Ceil(float64(height) * ph / 100.))
 		x := int(math.Ceil(float64(width) * px / 100.))
 		y := int(math.Ceil(float64(height) * py / 100.))
+
+		// Rounding up can push the region past the edge of small images.
+		x = min(x, width-1)
+		y = min(y, height-1)
+		w = max(min(w, width-x), 1)
+		h = max(min(h, height-y), 1)
 
 		instruction := RegionInstruction{
 			Width:  w,

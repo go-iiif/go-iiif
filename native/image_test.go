@@ -7,8 +7,11 @@ import (
 	"image/color"
 	"image/png"
 	"os"
+	"path/filepath"
 	"testing"
+	"time"
 
+	iiifcache "github.com/go-iiif/go-iiif/v8/cache"
 	iiifconfig "github.com/go-iiif/go-iiif/v8/config"
 	"github.com/go-iiif/go-iiif/v8/defaults"
 	iiifimage "github.com/go-iiif/go-iiif/v8/image"
@@ -369,5 +372,74 @@ func TestTransformFixtureImage(t *testing.T) {
 
 	if (cfg_im.Width > cfg_im.Height) != (out.Dy() > out.Dx()) {
 		t.Fatalf("Expected axes to be swapped relative to the %dx%d source, got %dx%d", cfg_im.Width, cfg_im.Height, out.Dx(), out.Dy())
+	}
+}
+
+func TestNewImageFromConfigWithCacheStoresOriginal(t *testing.T) {
+
+	path := "../fixtures/images/sfo.jpg"
+
+	original, err := os.ReadFile(path)
+
+	if err != nil {
+		t.Skipf("Fixture %s not available, %v", path, err)
+	}
+
+	abs_dir, err := filepath.Abs(filepath.Dir(path))
+
+	if err != nil {
+		t.Fatalf("Failed to resolve fixtures path, %v", err)
+	}
+
+	ctx := context.Background()
+
+	cfg := default_config(t)
+	cfg.Images.Source.URI = "file://" + abs_dir
+
+	c, err := iiifcache.NewMemoryCache(ctx, "memory://")
+
+	if err != nil {
+		t.Fatalf("Failed to create cache, %v", err)
+	}
+
+	dr, err := NewNativeDriver(ctx, "native://")
+
+	if err != nil {
+		t.Fatalf("Failed to create driver, %v", err)
+	}
+
+	im, err := dr.NewImageFromConfigWithCache(ctx, cfg, c, "sfo.jpg")
+
+	if err != nil {
+		t.Fatalf("Failed to create image, %v", err)
+	}
+
+	// Transforming while the cache write is in flight must not affect what is cached.
+	tr := new_transformation(t, cfg, "full", "!100,100", "90", "default", "png")
+
+	if err := im.Transform(tr); err != nil {
+		t.Fatalf("Failed to transform, %v", err)
+	}
+
+	deadline := time.Now().Add(2 * time.Second)
+
+	for {
+
+		cached, err := c.Get("sfo.jpg")
+
+		if err == nil {
+
+			if !bytes.Equal(cached, original) {
+				t.Fatalf("Cached %d bytes, want the %d original bytes", len(cached), len(original))
+			}
+
+			return
+		}
+
+		if time.Now().After(deadline) {
+			t.Skip("source was not cached in time")
+		}
+
+		time.Sleep(10 * time.Millisecond)
 	}
 }

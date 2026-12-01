@@ -3,6 +3,7 @@ package http
 import (
 	"errors"
 	gohttp "net/http"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -11,7 +12,6 @@ import (
 	iiifdriver "github.com/go-iiif/go-iiif/v8/driver"
 	iiifimage "github.com/go-iiif/go-iiif/v8/image"
 	iiiflevel "github.com/go-iiif/go-iiif/v8/level"
-	iiifsource "github.com/go-iiif/go-iiif/v8/source"
 )
 
 // ImageHandler returns a handler that serves IIIF Image API image requests.
@@ -84,24 +84,8 @@ func ImageHandler(config *iiifconfig.Config, driver iiifdriver.Driver, images_ca
 			logger.Debug("Cache hit for URI", "uri", uri)
 			cacheHit.Add(1)
 
-			source, err := iiifsource.NewMemorySourceWithKey(uri, body)
-
-			if err != nil {
-				logger.Error("Failed to create memory source", "error", err)
-				gohttp.Error(rsp, "Internal server error", gohttp.StatusInternalServerError)
-				return
-			}
-
-			image, err := driver.NewImageFromConfigWithSource(ctx, config, source, uri)
-
-			if err != nil {
-				logger.Error("Failed to create new image from memory source", "error", err)
-				gohttp.Error(rsp, "Internal server error", gohttp.StatusInternalServerError)
-				return
-			}
-
-			rsp.Header().Set("Content-Type", image.ContentType())
-			rsp.Write(image.Body())
+			rsp.Header().Set("Content-Type", content_type_for_body(params.Format, body))
+			rsp.Write(body)
 			return
 		}
 
@@ -174,4 +158,28 @@ func ImageHandler(config *iiifconfig.Config, driver iiifdriver.Driver, images_ca
 
 	h := gohttp.HandlerFunc(fn)
 	return h, nil
+}
+
+// content_type_for_body returns the MIME type for 'format' (a file extension such as "jpg"),
+// falling back to sniffing 'body' for formats that are not known.
+func content_type_for_body(format string, body []byte) string {
+
+	switch strings.ToLower(format) {
+	case "jpg", "jpeg":
+		return "image/jpeg"
+	case "png":
+		return "image/png"
+	case "gif":
+		return "image/gif"
+	case "tif", "tiff":
+		return "image/tiff"
+	case "bmp":
+		return "image/bmp"
+	case "webp":
+		return "image/webp"
+	case "heic":
+		return "image/heic"
+	default:
+		return gohttp.DetectContentType(body)
+	}
 }

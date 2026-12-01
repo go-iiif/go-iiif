@@ -245,24 +245,16 @@ func (im *NativeImage) Transform(t *iiifimage.Transformation) error {
 		return err
 	}
 
-	encode := normalize_format(fi.Format) != normalize_format(im.format)
+	// The conversion happens once, in Body, when the image is encoded.
+	if normalize_format(fi.Format) != normalize_format(im.format) {
 
-	if encode {
+		content_type, ok := content_type_for_format(fi.Format)
 
-		body, err := encodeImage(im.img, fi.Format)
-
-		if err != nil {
-			return fmt.Errorf("Failed to encode image, %w", err)
+		if !ok {
+			return fmt.Errorf("Unsupported encoding, '%s'", fi.Format)
 		}
 
-		img, img_fmt, err := decodeImageBytes(body)
-
-		if err != nil {
-			return fmt.Errorf("Failed to decode image, %w", err)
-		}
-
-		im.img = img
-		im.format = img_fmt
+		im.format = content_type
 	}
 
 	err = iiifimage.ApplyCustomTransformations(t, im)
@@ -348,5 +340,26 @@ func normalize_format(format string) string {
 		return "tif"
 	default:
 		return strings.TrimPrefix(strings.ToLower(format), "image/")
+	}
+}
+
+// content_type_for_format returns the MIME type of a format that encodeImage can produce.
+func content_type_for_format(format string) (string, bool) {
+
+	switch normalize_format(format) {
+	case "bmp":
+		return "image/bmp", true
+	case "jpg":
+		return "image/jpeg", true
+	case "png":
+		return "image/png", true
+	case "gif":
+		return "image/gif", true
+	case "tif":
+		return "image/tiff", true
+	case "heic":
+		return "image/heic", true
+	default:
+		return "", false
 	}
 }

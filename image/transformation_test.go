@@ -260,3 +260,94 @@ func TestRotationInstructions(t *testing.T) {
 		})
 	}
 }
+
+var fuzz_dimensions = []*fake_image{
+	new_fake_image(800, 600),
+	new_fake_image(600, 800),
+	new_fake_image(1, 1),
+	new_fake_image(40000, 30000),
+}
+
+func FuzzRegionInstructions(f *testing.F) {
+
+	for _, tc := range region_instructions_tests {
+		f.Add(tc.region, 0)
+	}
+
+	f.Fuzz(func(t *testing.T, region string, dims int) {
+
+		im := fuzz_dimensions[uint(dims)%uint(len(fuzz_dimensions))]
+		d, _ := im.Dimensions()
+
+		tr := &Transformation{Region: region}
+		ri, err := tr.RegionInstructions(im)
+
+		if err != nil {
+			return
+		}
+
+		if ri.Width <= 0 || ri.Height <= 0 {
+			t.Fatalf("Region '%s' gave non-positive size %dx%d", region, ri.Width, ri.Height)
+		}
+
+		if ri.Width > d.Width() || ri.Height > d.Height() {
+			t.Fatalf("Region '%s' gave size %dx%d larger than image %dx%d", region, ri.Width, ri.Height, d.Width(), d.Height())
+		}
+
+		if ri.SmartCrop {
+			return
+		}
+
+		if ri.X < 0 || ri.Y < 0 || ri.X+ri.Width > d.Width() || ri.Y+ri.Height > d.Height() {
+			t.Fatalf("Region '%s' gave %+v outside image %dx%d", region, *ri, d.Width(), d.Height())
+		}
+	})
+}
+
+func FuzzSizeInstructions(f *testing.F) {
+
+	for _, tc := range size_instructions_tests {
+		f.Add(tc.size, 0)
+	}
+
+	f.Fuzz(func(t *testing.T, size string, dims int) {
+
+		im := fuzz_dimensions[uint(dims)%uint(len(fuzz_dimensions))]
+
+		tr := &Transformation{Region: "full", Size: size}
+		si, err := tr.SizeInstructions(im)
+
+		if err != nil {
+			return
+		}
+
+		if si.Width <= 0 || si.Height <= 0 {
+			t.Fatalf("Size '%s' gave non-positive size %dx%d", size, si.Width, si.Height)
+		}
+
+		// The limits guard against upscaling; the unscaled source is never rejected.
+		d, _ := im.Dimensions()
+
+		if si.Width <= d.Width() && si.Height <= d.Height() {
+			return
+		}
+
+		if si.Width > MAX_OUTPUT_DIMENSION || si.Height > MAX_OUTPUT_DIMENSION || si.Width*si.Height > MAX_OUTPUT_PIXELS {
+			t.Fatalf("Size '%s' gave %dx%d which exceeds the output limits", size, si.Width, si.Height)
+		}
+	})
+}
+
+func FuzzRotationInstructions(f *testing.F) {
+
+	for _, tc := range rotation_instructions_tests {
+		f.Add(tc.rotation)
+	}
+
+	f.Fuzz(func(t *testing.T, rotation string) {
+
+		tr := &Transformation{Rotation: rotation}
+		// Angles are normalized by the caller, so the only property is that parsing does not panic.
+		_, _ = tr.RotationInstructions(landscape)
+	})
+}

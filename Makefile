@@ -3,6 +3,16 @@ CWD=$(shell pwd)
 GOMOD=$(shell test -f "go.work" && echo "readonly" || echo "vendor")
 LDFLAGS=-s -w
 
+FUZZTIME=30s
+
+# Run each fuzz target for FUZZTIME (override with: make fuzz FUZZTIME=5m)
+fuzz:
+	go test -mod $(GOMOD) ./image -run '^$$' -fuzz '^FuzzRegionInstructions$$' -fuzztime $(FUZZTIME)
+	go test -mod $(GOMOD) ./image -run '^$$' -fuzz '^FuzzSizeInstructions$$' -fuzztime $(FUZZTIME)
+	go test -mod $(GOMOD) ./image -run '^$$' -fuzz '^FuzzRotationInstructions$$' -fuzztime $(FUZZTIME)
+	go test -mod $(GOMOD) ./http -run '^$$' -fuzz '^FuzzGetIIIFParameter$$' -fuzztime $(FUZZTIME)
+	go test -mod $(GOMOD) ./uri -run '^$$' -fuzz '^FuzzNewURI$$' -fuzztime $(FUZZTIME)
+
 vuln:
 	govulncheck -show verbose ./...
 

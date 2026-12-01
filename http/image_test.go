@@ -202,7 +202,7 @@ func TestImageHandlerDerivativeCache(t *testing.T) {
 	path := "/example.png/full/40,/0/default.png"
 	key := "example.png/full/40,/0/color.png"
 
-	_, _, first := s.get(t, path)
+	_, first_type, first := s.get(t, path)
 
 	deadline := time.Now().Add(2 * time.Second)
 
@@ -218,10 +218,14 @@ func TestImageHandlerDerivativeCache(t *testing.T) {
 		time.Sleep(10 * time.Millisecond)
 	}
 
-	code, _, second := s.get(t, path)
+	code, second_type, second := s.get(t, path)
 
 	if code != gohttp.StatusOK {
 		t.Fatalf("Unexpected status %d on cached request", code)
+	}
+
+	if first_type != second_type {
+		t.Errorf("Cached response has content type '%s', want '%s'", second_type, first_type)
 	}
 
 	if !bytes.Equal(first, second) {
