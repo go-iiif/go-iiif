@@ -189,7 +189,15 @@ func (im *NativeImage) Transform(t *iiifimage.Transformation) error {
 
 	if t.Size != "max" && t.Size != "full" {
 
-		si, err := t.SizeInstructions(im)
+		// The region (if any) has already been applied, so size the image as it now is
+		// rather than resolving the region a second time against the cropped image.
+		dims, err := im.Dimensions()
+
+		if err != nil {
+			return fmt.Errorf("Failed to derive dimensions, %w", err)
+		}
+
+		si, err := t.SizeInstructionsWithDimensions(im, dims.Width(), dims.Height())
 
 		if err != nil {
 			return fmt.Errorf("Failed to derive size instructions, %w", errors.Join(iiifimage.ErrInvalidTransformation, err))

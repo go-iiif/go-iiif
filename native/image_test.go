@@ -167,6 +167,10 @@ var transform_dimensions_tests = []transform_dimensions_case{
 	{name: "exact size", region: "full", size: "30,30", rotation: "0", want_w: 30, want_h: 30},
 	{name: "best fit", region: "full", size: "!40,40", rotation: "0", want_w: 40, want_h: 20},
 	{name: "pct size", region: "full", size: "pct:50", rotation: "0", want_w: 40, want_h: 20},
+	{name: "offset region then width", region: "40,0,40,40", size: "20,", rotation: "0", want_w: 20, want_h: 20},
+	{name: "offset region at edge", region: "60,20,20,20", size: "10,", rotation: "0", want_w: 10, want_h: 10},
+	{name: "offset region clamped then width", region: "60,20,100,100", size: "10,", rotation: "0", want_w: 10, want_h: 10},
+	{name: "offset region then pct size", region: "40,0,40,40", size: "pct:50", rotation: "0", want_w: 20, want_h: 20},
 	{name: "region then size then rotation", region: "0,0,40,40", size: "20,", rotation: "90", want_w: 20, want_h: 20},
 }
 
