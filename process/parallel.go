@@ -9,10 +9,10 @@ import (
 	"net/url"
 	"sync"
 
-	iiifuri "github.com/go-iiif/go-iiif-uri"
 	iiifconfig "github.com/go-iiif/go-iiif/v8/config"
 	iiifdriver "github.com/go-iiif/go-iiif/v8/driver"
 	iiifservice "github.com/go-iiif/go-iiif/v8/service"
+	iiifuri "github.com/go-iiif/go-iiif/v8/uri"
 )
 
 // ParallelProcessURIWithInstructionSet processes 'u' with 'pr' according to each instruction in

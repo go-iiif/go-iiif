@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	iiifuri "github.com/go-iiif/go-iiif-uri"
+	iiifuri "github.com/go-iiif/go-iiif/v8/uri"
 )
 
 // TiledImage pairs the source image to be tiled with the target (destination) path its tiles are written to.

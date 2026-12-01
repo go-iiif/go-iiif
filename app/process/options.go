@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"log/slog"
 
-	iiifuri "github.com/go-iiif/go-iiif-uri"
 	iiifconfig "github.com/go-iiif/go-iiif/v8/config"
 	iiifprocess "github.com/go-iiif/go-iiif/v8/process"
+	iiifuri "github.com/go-iiif/go-iiif/v8/uri"
 	"github.com/sfomuseum/go-flags/flagset"
 )
 

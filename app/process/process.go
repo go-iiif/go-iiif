@@ -28,11 +28,11 @@ import (
 	"github.com/aaronland/gocloud/blob/bucket"
 	"github.com/aws/aws-lambda-go/lambda"
 	"github.com/fsnotify/fsnotify"
-	iiifuri "github.com/go-iiif/go-iiif-uri"
 	iiifaws "github.com/go-iiif/go-iiif/v8/aws"
 	iiifconfig "github.com/go-iiif/go-iiif/v8/config"
 	iiifdriver "github.com/go-iiif/go-iiif/v8/driver"
 	iiifprocess "github.com/go-iiif/go-iiif/v8/process"
+	iiifuri "github.com/go-iiif/go-iiif/v8/uri"
 	"gocloud.dev/blob"
 )
 

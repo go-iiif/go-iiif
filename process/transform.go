@@ -6,12 +6,12 @@ import (
 	"log/slog"
 	"strings"
 
-	iiifuri "github.com/go-iiif/go-iiif-uri"
 	iiifcache "github.com/go-iiif/go-iiif/v8/cache"
 	iiifconfig "github.com/go-iiif/go-iiif/v8/config"
 	iiifdriver "github.com/go-iiif/go-iiif/v8/driver"
 	iiifimage "github.com/go-iiif/go-iiif/v8/image"
 	iiiflevel "github.com/go-iiif/go-iiif/v8/level"
+	iiifuri "github.com/go-iiif/go-iiif/v8/uri"
 )
 
 // TransformURIWithInstructions applies the instructions 'i' to the image identified by the origin of 'u'.

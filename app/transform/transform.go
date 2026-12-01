@@ -20,13 +20,13 @@ import (
 	"path/filepath"
 
 	aws_lambda "github.com/aws/aws-lambda-go/lambda"
-	iiifuri "github.com/go-iiif/go-iiif-uri"
 	iiifaws "github.com/go-iiif/go-iiif/v8/aws"
 	iiifcache "github.com/go-iiif/go-iiif/v8/cache"
 	iiifconfig "github.com/go-iiif/go-iiif/v8/config"
 	iiifdriver "github.com/go-iiif/go-iiif/v8/driver"
 	iiifimage "github.com/go-iiif/go-iiif/v8/image"
 	iiiflevel "github.com/go-iiif/go-iiif/v8/level"
+	iiifuri "github.com/go-iiif/go-iiif/v8/uri"
 )
 
 // Run parses the default flag set (see DefaultFlagSet) and transforms images accordingly.

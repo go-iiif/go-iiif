@@ -390,9 +390,9 @@ This allows for configuration files, and others, to be stored and retrieved from
 
 ### "URIs"
 
-_[go-iiif-uri](https://github.com/go-iiif/go-iiif-uri) URI strings are technically still a "work in progress" but since they haven't meaningfully changed in a few years they are probably close to being considered stable._
+_`go-iiif/v8/uri` URI strings are technically still a "work in progress" but since they haven't meaningfully changed in a few years they are probably close to being considered stable._
 
-`go-iiif-uri` URI strings are defined by a named scheme which indicates how an URI should be processed, a path which is a reference to an image and zero or more query parameters which are the specific instructions for processing the URI.
+`go-iiif/v8/uri` URI strings are defined by a named scheme which indicates how an URI should be processed, a path which is a reference to an image and zero or more query parameters which are the specific instructions for processing the URI.
 
 ### file
 
@@ -548,12 +548,6 @@ Sure, maybe. Please consult [the currently known-known issues](https://github.co
 ### IIIF stuff
 
 * http://iiif.io/api/image/2.1/
-
-### go-iiig stuff
-
-* https://github.com/go-iiif/go-iiif-vips
-* https://github.com/go-iiif/go-iiif-uri
-* https://github.com/go-iiif/go-iiif-www
 
 ### Go stuff
 

@@ -12,7 +12,7 @@ import (
 	"sort"
 	"strings"
 
-	iiifuri "github.com/go-iiif/go-iiif-uri"
+	iiifuri "github.com/go-iiif/go-iiif/v8/uri"
 	"github.com/jtacoma/uritemplates"
 	"github.com/tidwall/gjson"
 )

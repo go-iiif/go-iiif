@@ -5,8 +5,8 @@ package process
 import (
 	"context"
 
-	iiifuri "github.com/go-iiif/go-iiif-uri"
 	iiifimage "github.com/go-iiif/go-iiif/v8/image"
+	iiifuri "github.com/go-iiif/go-iiif/v8/uri"
 )
 
 // Label is the name of a set of IIIF instructions (for example the size label of a derivative).

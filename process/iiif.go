@@ -4,11 +4,11 @@ import (
 	"context"
 	"log/slog"
 
-	iiifuri "github.com/go-iiif/go-iiif-uri"
 	iiifcache "github.com/go-iiif/go-iiif/v8/cache"
 	iiifconfig "github.com/go-iiif/go-iiif/v8/config"
 	iiifdriver "github.com/go-iiif/go-iiif/v8/driver"
 	iiifimage "github.com/go-iiif/go-iiif/v8/image"
+	iiifuri "github.com/go-iiif/go-iiif/v8/uri"
 )
 
 // IIIFProcessor is a Processor that transforms images using a driver and reads and writes
